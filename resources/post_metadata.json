@@ -359,5 +359,14 @@
       "Báo cáo công nghệ"
     ],
     "feature_img": ""
+  },
+  "topics/tech-reports/26-11-28--claude-dev--2026-09-27_2026-11-26.html": {
+    "subject": "Claude cho developer — 27/9 đến 26/11/2026",
+    "description": "Những gì đã thay đổi ở model Claude, API, Claude Code, SDK, MCP và các app — và bạn cần sửa gì trong code, config.",
+    "created_at": "2026-11-28T22:21:36+07:00",
+    "categories": [
+      "Báo cáo công nghệ"
+    ],
+    "feature_img": ""
   }
 }
