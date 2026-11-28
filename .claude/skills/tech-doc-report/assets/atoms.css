@@ -98,6 +98,7 @@
 .tw tr:last-child{border-bottom:0}
 .tw td{border:0;padding:.18rem 0;display:flex;gap:.6rem;align-items:baseline}
 .tw td:empty{display:none}
+.tw .tv{flex:1 1 auto;min-width:0}
 .tw td::before{content:attr(data-l);flex:0 0 5.5rem;
   font:600 10.5px/1.7 var(--sans);text-transform:uppercase;letter-spacing:.04em;
   color:var(--fg-3)}

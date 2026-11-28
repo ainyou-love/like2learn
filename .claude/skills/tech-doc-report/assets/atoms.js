@@ -132,7 +132,7 @@ Atoms.Table = (heads, rows) => {
     hs.map(h => '<th scope="col">' + h + '</th>').join('') +
     '</tr></thead><tbody>' +
     rows.map(r => '<tr>' + r.slice(0, 4).map((c, i) =>
-      '<td data-l="' + (hs[i] || '') + '">' + c + '</td>').join('') + '</tr>').join('') +
+      '<td data-l="' + (hs[i] || '') + '">' + (c ? '<span class="tv">' + c + '</span>' : '') + '</td>').join('') + '</tr>').join('') +
     '</tbody></table></div>';
 };
 /* @@END:JS:ATOM:Table */

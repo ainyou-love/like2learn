@@ -235,6 +235,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tw tr:last-child{border-bottom:0}
 .tw td{border:0;padding:.18rem 0;display:flex;gap:.6rem;align-items:baseline}
 .tw td:empty{display:none}
+.tw .tv{flex:1 1 auto;min-width:0}
 .tw td::before{content:attr(data-l);flex:0 0 5.5rem;
   font:600 10.5px/1.7 var(--sans);text-transform:uppercase;letter-spacing:.04em;
   color:var(--fg-3)}
@@ -455,6 +456,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   border:1px solid var(--line);border-radius:var(--rad);margin-bottom:.35rem;
   background:var(--panel)}
 .ck input{margin:.35rem 0 0;accent-color:var(--accent);flex:none}
+.ck .txt{flex:1 1 auto;min-width:0}
 .ck li[data-done="1"] .txt{text-decoration:line-through;color:var(--fg-3)}
 .ck .o{font:650 12px/1.6 var(--mono);color:var(--fg-3);flex:none}
 /* @@END:CSS:BIZ:ChecklistBlock */
@@ -964,7 +966,7 @@ Atoms.Table = (heads, rows) => {
     hs.map(h => '<th scope="col">' + h + '</th>').join('') +
     '</tr></thead><tbody>' +
     rows.map(r => '<tr>' + r.slice(0, 4).map((c, i) =>
-      '<td data-l="' + (hs[i] || '') + '">' + c + '</td>').join('') + '</tr>').join('') +
+      '<td data-l="' + (hs[i] || '') + '">' + (c ? '<span class="tv">' + c + '</span>' : '') + '</td>').join('') + '</tr>').join('') +
     '</tbody></table></div>';
 };
 /* @@END:JS:ATOM:Table */

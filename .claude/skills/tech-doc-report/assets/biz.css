@@ -129,6 +129,7 @@
   border:1px solid var(--line);border-radius:var(--rad);margin-bottom:.35rem;
   background:var(--panel)}
 .ck input{margin:.35rem 0 0;accent-color:var(--accent);flex:none}
+.ck .txt{flex:1 1 auto;min-width:0}
 .ck li[data-done="1"] .txt{text-decoration:line-through;color:var(--fg-3)}
 .ck .o{font:650 12px/1.6 var(--mono);color:var(--fg-3);flex:none}
 /* @@END:CSS:BIZ:ChecklistBlock */
