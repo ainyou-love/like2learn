@@ -95,7 +95,9 @@ function loadScriptOnce(src) {
 async function audioMode(metadata, meta, frame, subject) {
   if (metadata.audio_enabled === false || !meta?.audio) return;
   try {
-    await loadScriptOnce("/assets/post-audio.js");
+    // Stamped per build: GitHub Pages lets browsers cache assets for 10 minutes (phones often
+    // longer), and a stale player after a deploy is a broken player.
+    await loadScriptOnce("/assets/post-audio.js?v={{ site.time | date: '%s' }}");
     await window.l2lMountAudio({
       manifestUrl: resourceFileUrl(`/${RESOURCE_ROOT}/${meta.audio}`),
       frame,

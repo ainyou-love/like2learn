@@ -272,7 +272,6 @@
       headingFor[i] = lastHeading;
     });
 
-    host.append(audio, mini, sheet);
 
     // ---- page highlight: map manifest blocks onto the live page's blocks ----
     let pageBlocks = [];
@@ -447,6 +446,9 @@
     }
 
     sub.textContent = `${clock(0)} / ${clock(m.duration)}`;
+    // On screen only once every control is wired: if anything above throws, the reader shows
+    // no player rather than a bar whose buttons do nothing.
+    host.append(audio, mini, sheet);
     render(true);
     // Hook the page up last: bindFrame renders, and a cached post can already be loaded
     // when the player mounts, so everything render() uses must exist before this runs.
