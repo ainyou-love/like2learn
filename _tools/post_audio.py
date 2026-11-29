@@ -261,6 +261,7 @@ def build(args) -> None:
         "post": key,
         "post_sha256": hashlib.sha256(post.read_bytes()).hexdigest(),
         "audio": audio_out.name,
+        "size": audio_out.stat().st_size,
         "voice": voice or args.voice,
         "duration": duration,
         "engine": f"phantinh {MODULE} (vsay-nam)",

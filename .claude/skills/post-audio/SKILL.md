@@ -21,7 +21,7 @@ cannot break another.
 | File | Role |
 |---|---|
 | `resources/<post>.m4a` | The narration, mono AAC 48 kbps (~21 MB/hour), beside the post and named after it. |
-| `resources/<post>.audio.json` | The manifest: `audio` (file name), `voice`, `duration`, `post_sha256`, `blocks` (one per readable element: `tag`, `key`, `text`) and `sentences` as `[start, end, block, text]`. |
+| `resources/<post>.audio.json` | The manifest: `audio` (file name), `size` (bytes, shown while it downloads), `voice`, `duration`, `post_sha256`, `blocks` (one per readable element: `tag`, `key`, `text`) and `sentences` as `[start, end, block, text]`. |
 | `assets/post-audio.js` | Both `l2lSayBlocks()` — which elements of a page are read, and what is said for each — and the player. |
 | `_tools/post_audio.py` | Builds, attaches and removes narrations. |
 | `_includes/post-reader.html` | Loads the player when the post's metadata has `audio`. |
@@ -59,10 +59,12 @@ sentences and takes a few minutes.
 Then:
 
 1. `python3 _tools/sync_post_metadata.py` runs clean for that post (no `WARN … audio`).
-2. Open `/post/<name>` at phone width (390px) and check: the mini player shows under the page;
-   ▶ plays and the current paragraph lights up and scrolls into view; tapping the bar opens the
-   "Đang nghe" view with the transcript following the voice; ⏮ / ⏭ step by sentence; the speed
-   button cycles 1× → 2×.
+2. Open `/post/<name>` at phone width (390px) and check: the mini player shows under the page
+   with a download ring, which turns into ▶ once the audio is in; ▶ starts playback and switches
+   to the "Đang nghe" view (audio mode) with the transcript following the voice; scrolling the
+   transcript by hand shows "Về câu đang đọc", which brings it back; ⏮ / ⏭ step by sentence; the
+   speed button opens 0.25×–2×; back in reading mode the current paragraph is lit and followed,
+   and the locate button in the bar turns blue when you scroll away and brings you back.
 3. Stage the `.m4a` and `.audio.json` with the metadata change. An unstaged `.m4a` deploys as a
    player that cannot load.
 
@@ -121,10 +123,27 @@ in `assets/post-audio.js` when a post reads a symbol badly — then rebuild the 
 When writing a new post meant to be listened to, keep that in mind: put the reading content in
 `<main>`, decorative text in `aria-hidden` SVG, and navigation in `<nav>`.
 
+## How the player behaves
+
+- **Download first.** The reader fetches the whole `.m4a` as soon as the post opens (a progress
+  ring with % sits where ▶ will be) and plays it from memory, so seeking is instant and iOS —
+  which ignores `preload` — has nothing left to fetch on tap. With the browser's Save-Data on,
+  it waits for a tap on the download button instead. A failed download shows ↻ to retry.
+- **Two modes.** Reading mode is the page plus the mini bar; audio mode is the full-screen
+  "Đang nghe" view. Pressing ▶ in the mini bar switches to audio mode; ⌄ or the page button
+  goes back, scrolled to the paragraph being read.
+- **Following.** The page and the transcript each scroll with the voice until the reader
+  scrolls them by hand. Then the transcript shows a "Về câu đang đọc" pill and the mini bar's
+  locate button turns blue; either brings the view back and resumes following, as do ▶, ⏮ / ⏭
+  and tapping a sentence.
+- **Speed** 0.25× to 2×, remembered across posts; position is remembered per post.
+
 ## When the reader misbehaves
 
 - **No player** — the post's metadata has no `audio`, `audio_enabled` is false, or the manifest
   404s (unstaged / wrong path). The console logs `audio mode unavailable: …`.
+- **Ring never finishes / ↻** — the `.m4a` did not download (404, or offline). The console logs
+  `audio download failed: …`.
 - **Plays, but nothing lights on the page** — the page's blocks no longer match the manifest's
   `key`s (post edited after narration). The transcript in the "Đang nghe" view still works;
   rebuild to restore the page highlight.
