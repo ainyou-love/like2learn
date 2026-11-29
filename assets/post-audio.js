@@ -303,10 +303,6 @@
       litEl = null;
       render(true);
     }
-    if (frame) {
-      frame.addEventListener("load", bindFrame);
-      if (frame.contentDocument?.readyState === "complete") bindFrame();
-    }
 
     // ---- state ----
     const indexAt = (t) => {
@@ -452,6 +448,12 @@
 
     sub.textContent = `${clock(0)} / ${clock(m.duration)}`;
     render(true);
+    // Hook the page up last: bindFrame renders, and a cached post can already be loaded
+    // when the player mounts, so everything render() uses must exist before this runs.
+    if (frame) {
+      frame.addEventListener("load", bindFrame);
+      if (frame.contentDocument?.readyState === "complete") bindFrame();
+    }
     return { audio, mini, sheet, open: openSheet };
   }
 
