@@ -5,9 +5,10 @@ Usage:
   python3 _tools/sync_post_metadata.py
   python3 _tools/sync_post_metadata.py --set-category <key> "<category>"
   python3 _tools/sync_post_metadata.py --set-feature-img <key> "<path>"
+  python3 _tools/sync_post_metadata.py --set-audio <key> "<manifest path>"
 
 Key: the post path relative to resources/ (NFC), e.g. "Custom-Post/01-tam-ly-hoc-ve-tien.html".
-Value: {"subject", "description", "created_at", "categories", "feature_img"}.
+Value: {"subject", "description", "created_at", "categories", "feature_img", "audio"}.
 
 subject and description come from the post's <title> and <meta name="description">; only the
 <head> is read, in small chunks, so the body is never loaded. They are refreshed on every run:
@@ -32,11 +33,18 @@ gallery content and never lands in an album by accident. Convert with:
   cwebp -q 80 <source> -o resources/<post path minus .html>.webp
 Pass an empty PATH to --set-feature-img to clear a post's lead image again.
 
+audio is the post's narration manifest, "" when the post has no audio mode. Like feature_img it
+is kept across runs; the path is relative to resources/ and sits beside the post, named after it:
+"Custom-Post/01-tam-ly-hoc-ve-tien.audio.json", next to the .m4a it points at. It is written by
+_tools/post_audio.py build, which narrates the post (phantinh vn_text_to_audio) and calls
+--set-audio; pass an empty PATH to clear it (post_audio.py remove does both).
+
 Top-level keys that do not end in .html are settings rather than post entries, and are kept
 across runs: set feature_image_enabled to false to stop the reader showing any lead image,
-without clearing the per-post feature_img values.
+without clearing the per-post feature_img values; audio_enabled does the same for the audio player.
 """
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -51,7 +59,7 @@ REPO = Path(__file__).resolve().parent.parent
 RESOURCES = REPO / "resources"
 OUT = RESOURCES / "post_metadata.json"
 POST_INDEX = REPO / "_data" / "post_index.json"
-SETTINGS = {"feature_image_enabled": True}
+SETTINGS = {"feature_image_enabled": True, "audio_enabled": True}
 CHUNK = 4096
 NOTEBOOK_PREFIX = re.compile(r"^Sổ ghi chép\s*·?\s*(?:No\.\s*\d+|\d{4}-\d{2}-\d{2})\s*[—·–-]\s*")
 NOTEBOOK_SUFFIX = re.compile(r"\s*[—·–-]\s*Sổ ghi chép$")
@@ -107,12 +115,33 @@ def created_at(path):
     return datetime.fromtimestamp(path.stat().st_mtime).astimezone().isoformat(timespec="seconds")
 
 
+def audio_warning(key, manifest_key):
+    manifest = RESOURCES / manifest_key
+    if not manifest.is_file():
+        print(f"WARN {key}: audio manifest not found at resources/{manifest_key}", file=sys.stderr)
+        return
+    try:
+        audio = json.loads(manifest.read_text(encoding="utf-8")).get("audio", "")
+    except json.JSONDecodeError:
+        print(f"WARN {key}: audio manifest resources/{manifest_key} is not valid JSON", file=sys.stderr)
+        return
+    if not audio or not (manifest.parent / audio).is_file():
+        print(f"WARN {key}: audio file {audio!r} named by resources/{manifest_key} is missing", file=sys.stderr)
+        return
+    built_from = json.loads(manifest.read_text(encoding="utf-8")).get("post_sha256")
+    if built_from and built_from != hashlib.sha256((RESOURCES / key).read_bytes()).hexdigest():
+        print(f"WARN {key}: post changed since its narration was built — check the narration still matches, "
+              f"or re-run _tools/post_audio.py build", file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Sync resources/post_metadata.json with the posts under resources/.")
     ap.add_argument("--set-category", nargs=2, metavar=("KEY", "CATEGORY"),
                     help="assign the post's single category, then sync")
     ap.add_argument("--set-feature-img", nargs=2, metavar=("KEY", "PATH"),
                     help="assign the post's lead image (path relative to resources/, empty to clear), then sync")
+    ap.add_argument("--set-audio", nargs=2, metavar=("KEY", "PATH"),
+                    help="assign the post's narration manifest (.audio.json under resources/, empty to clear), then sync")
     args = ap.parse_args()
 
     stored = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
@@ -121,6 +150,7 @@ def main():
     posts, missing = {}, []
     categorized = {k: v["categories"] for k, v in old.items() if v.get("categories")}
     featured = {k: v["feature_img"] for k, v in old.items() if v.get("feature_img")}
+    narrated = {k: v["audio"] for k, v in old.items() if v.get("audio")}
     if args.set_category:
         key, category = (unicodedata.normalize("NFC", a.strip()) for a in args.set_category)
         if not (RESOURCES / key).is_file():
@@ -136,6 +166,16 @@ def main():
             featured[key] = image
         else:
             featured.pop(key, None)
+    if args.set_audio:
+        key, manifest = (unicodedata.normalize("NFC", a.strip()) for a in args.set_audio)
+        if not (RESOURCES / key).is_file():
+            sys.exit(f"ERROR no post at resources/{key}")
+        if manifest and not (manifest.endswith(".audio.json") and (RESOURCES / manifest).is_file()):
+            sys.exit(f"ERROR no .audio.json manifest at resources/{manifest}")
+        if manifest:
+            narrated[key] = manifest
+        else:
+            narrated.pop(key, None)
     for path in sorted(RESOURCES.rglob("*.html")):
         key = unicodedata.normalize("NFC", path.relative_to(RESOURCES).as_posix())
         subject, description = read_head(path)
@@ -147,6 +187,7 @@ def main():
             "created_at": old.get(key, {}).get("created_at") or created_at(path),
             "categories": categorized.get(key, []),
             "feature_img": featured.get(key, ""),
+            "audio": narrated.get(key, ""),
         }
 
     by_name = {}
@@ -175,6 +216,8 @@ def main():
             print(f"WARN {key}: needs exactly one category (--set-category)", file=sys.stderr)
         if meta["feature_img"] and not (RESOURCES / meta["feature_img"]).is_file():
             print(f"WARN {key}: feature_img not found at resources/{meta['feature_img']}", file=sys.stderr)
+        if meta["audio"]:
+            audio_warning(key, meta["audio"])
     index = json.loads(POST_INDEX.read_text(encoding="utf-8")) if POST_INDEX.exists() else {}
     index = {unicodedata.normalize("NFC", n): unicodedata.normalize("NFC", k) for n, k in index.items()}
     for name, key in index.items():

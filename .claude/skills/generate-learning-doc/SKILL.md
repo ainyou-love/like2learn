@@ -108,6 +108,8 @@ Do not edit assets/template.html, do not read raw.txt, do not pass --force.
   A `WARN` about the head means the page is missing its `<title>` or `<meta name="description">`; fix the page, not the JSON. Pick the one existing category that fits (a book chapter takes its earlier chapters'), and only invent a new one when none does — say so in the report if you do.
 
   A notebook can also carry a lead image shown above it in the reader. It is optional and most have none; add one only when the user supplies an image, following the `feature_img` convention in `page-structure`.
+
+  When the user asks for the notebook *with audio* (có audio, bản nghe, chế độ nghe), finish the registration first, then follow the `post-audio` skill: `python3 _tools/post_audio.py build <NN-slug>.html` narrates the finished page (default voice "Thùy Dung", nữ miền Nam) and attaches the player. Without that ask, leave it out — audio is opt-in per post.
 - Tell the user:
   - the output path
   - the section titles

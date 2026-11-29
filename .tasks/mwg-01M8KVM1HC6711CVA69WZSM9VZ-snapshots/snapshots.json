@@ -1,0 +1,37 @@
+[
+ {
+  "file": "01-index-audio-badge.png",
+  "caption": "Index at 390px: the post with a narration carries a '🎧 Có bản nghe' marker",
+  "url": "/"
+ },
+ {
+  "file": "02-post-mini-player.png",
+  "caption": "Post 01 at 390px: the mini player sits under the page (paused, 00:00 / total)",
+  "url": "/post/01-tam-ly-hoc-ve-tien.html"
+ },
+ {
+  "file": "03-post-playing-highlight.png",
+  "caption": "Playing: the paragraph being read is lit and scrolled into view; the mini bar shows the current sentence and time",
+  "url": "/post/01-tam-ly-hoc-ve-tien.html"
+ },
+ {
+  "file": "04-listen-sheet.png",
+  "caption": "'Đang nghe' full-screen mobile view: cover, title, section, transcript with the current sentence lit, seek bar, prev/play/next sentence, speed",
+  "url": "/post/01-tam-ly-hoc-ve-tien.html"
+ },
+ {
+  "file": "05-listen-sheet-next-speed.png",
+  "caption": "After ⏭ (next sentence) and the speed button: 1.25×, highlight moved to the next sentence",
+  "url": "/post/01-tam-ly-hoc-ve-tien.html"
+ },
+ {
+  "file": "06-post-without-audio.png",
+  "caption": "A post without audio (02 Deep Work) is unchanged: no player, the player script is never loaded",
+  "url": "/post/02-deep-work.html"
+ },
+ {
+  "file": "07-desktop-listen-sheet.png",
+  "caption": "Desktop 1280px: the listen view keeps a centred reading column",
+  "url": "/post/01-tam-ly-hoc-ve-tien.html"
+ }
+]

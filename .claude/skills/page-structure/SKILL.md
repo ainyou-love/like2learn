@@ -138,6 +138,22 @@ path that does not point at a real file, and warns on later runs if the image di
 Categories and lead images are assigned by hand and carried across runs — the tool never guesses
 them and never clears them.
 
+## Audio mode
+
+A post can also carry a narration the reader plays under it. Like a lead image it sits beside
+the post, named after it — `<post>.m4a` plus its manifest `<post>.audio.json` — and its
+metadata field `audio` points at the manifest (`""` when there is none, which is most posts):
+
+```json
+"Custom-Post/01-tam-ly-hoc-ve-tien.html": { ..., "audio": "Custom-Post/01-tam-ly-hoc-ve-tien.audio.json" }
+```
+
+Never set it by hand: `_tools/post_audio.py build <post>` narrates the post and sets it
+through `sync_post_metadata.py --set-audio`, and `post_audio.py remove <post>` clears it. The
+`post-audio` skill covers the whole flow. When you move or rename a post that has audio, move
+its `.m4a` and `.audio.json` with it and re-run `post_audio.py build` so the field and the
+manifest's `post` path follow.
+
 ## Turning lead images off
 
 `resources/post_metadata.json` holds settings at its top level alongside the post entries. Any
@@ -153,6 +169,7 @@ key that does not end in `.html` is a setting and is preserved across runs:
 Set `feature_image_enabled` to `false` to stop the reader showing any lead image site-wide
 without clearing a single `feature_img` value — useful for judging whether they earn their
 space.
+`audio_enabled` does the same for the audio player.
 
 ## How the site reads all this
 
@@ -196,8 +213,9 @@ so links already shared keep working. (`_data/redirects.json` covers the older
 - The file is in the right home, with the right name shape for that home.
 - Its `<head>` has a real `<title>` and a real one-sentence `<meta name="description">`.
 - A lead image, if any, sits beside the post as `.webp` and is pointed at by `feature_img`.
+- Audio, if any, sits beside the post as `.m4a` + `.audio.json` and is pointed at by `audio`.
 - Its file name is mapped to its path in `_data/post_index.json`.
 - `python3 _tools/sync_post_metadata.py` runs clean — no `ERROR`, no `WARN` lines for this page.
 - It has exactly one category.
-- New image and page files are staged. An untracked lead image deploys as no image at all: the
+- New image, audio and page files are staged. An untracked lead image deploys as no image at all: the
   reader removes the band when it fails to load, so nothing visibly breaks and nobody notices.

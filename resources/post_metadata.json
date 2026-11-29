@@ -1,5 +1,6 @@
 {
   "feature_image_enabled": false,
+  "audio_enabled": true,
   "Custom-Post/01-tam-ly-hoc-ve-tien.html": {
     "subject": "Tâm Lý Học Về Tiền",
     "description": "Tiền không phải toán học — tiền là hành vi. 20 ghi chú cốt lõi về cách con người nghĩ, cảm và cư xử với tiền bạc, ghi lại theo từng ý của sách.",
@@ -7,7 +8,8 @@
     "categories": [
       "Tài chính & Giàu có"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": "Custom-Post/01-tam-ly-hoc-ve-tien.audio.json"
   },
   "Custom-Post/02-deep-work.html": {
     "subject": "Deep Work: Làm ra làm, chơi ra chơi (bản giữ ngữ cảnh)",
@@ -16,7 +18,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/03-bon-thoi-quen-buoi-toi.html": {
     "subject": "Bốn thói quen buổi tối thay đổi cuộc đời",
@@ -25,7 +28,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/04-tu-duy-toi-uu.html": {
     "subject": "Tư duy tối ưu (First Things First)",
@@ -34,7 +38,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/05-ky-luat-cua-binh-minh.html": {
     "subject": "Kỷ luật của bình minh",
@@ -43,7 +48,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/06-dat-muc-tieu-hieu-qua.html": {
     "subject": "Cách đặt mục tiêu hiệu quả",
@@ -52,7 +58,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/07-xay-dung-hẹ-thong-thay-vi-muc-tieu.html": {
     "subject": "Xây dựng hệ thống thay vì đặt mục tiêu",
@@ -61,7 +68,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/08-cach-bạn-noi-quyet-dinh-cuoc-doi-ban.html": {
     "subject": "Cách bạn nói quyết định cuộc đời bạn",
@@ -70,7 +78,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/09-xay-dung-khi-chat-cho-su-giau-co.html": {
     "subject": "Giàu có bắt đầu từ khí chất",
@@ -79,7 +88,8 @@
     "categories": [
       "Tài chính & Giàu có"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/11-diemtinh-yenlang-kyluat-suc-mạnh-lam-chu-ban-than.html": {
     "subject": "Làm Chủ Bản Thân",
@@ -88,7 +98,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/12-de-thong-minh-hon.html": {
     "subject": "Thông minh hơn gấp 10 lần",
@@ -97,7 +108,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/13-chan-ly-vu-tru-nam-duoi-day-su-tan-tam.html": {
     "subject": "Chân lý vũ trụ nằm dưới đáy sự tận tâm",
@@ -106,7 +118,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "Custom-Post/14-michael-pollan-day-viet-phi-hu-cau.html": {
     "subject": "Michael Pollan dạy viết phi hư cấu",
@@ -115,7 +128,8 @@
     "categories": [
       "Phát triển bản thân"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "ebooks/Donald-Trump/Nghe-thuat-dam-phan/01-chuong-01-mot-tuan-lam-viec-cua-donald-trump.html": {
     "subject": "Chương 1: Một tuần làm việc của Donald Trump",
@@ -124,7 +138,8 @@
     "categories": [
       "Kinh doanh & Đàm phán"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "ebooks/Donald-Trump/Nghe-thuat-dam-phan/02-chuong-02-nhung-quan-bai-cua-trump.html": {
     "subject": "Chương 2: Những quân bài của Trump",
@@ -133,7 +148,8 @@
     "categories": [
       "Kinh doanh & Đàm phán"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "ebooks/Donald-Trump/Nghe-thuat-dam-phan/03-chuong-03-thoi-ky-truong-thanh-su-hinh-thanh-mot-ca-tinh.html": {
     "subject": "Chương 3: Thời kỳ trưởng thành: sự hình thành một cá tính",
@@ -142,7 +158,8 @@
     "categories": [
       "Kinh doanh & Đàm phán"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "ebooks/Donald-Trump/Nghe-thuat-dam-phan/04-chuong-04-05-thuong-vu-cincinnati-va-buoc-vao-manhattan.html": {
     "subject": "Chương 4–5: Thương vụ Cincinnati và bước vào Manhattan",
@@ -151,7 +168,8 @@
     "categories": [
       "Kinh doanh & Đàm phán"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/ai-agent-playbook-2026-10.html": {
     "subject": "Cẩm nang agent: từ nguyên tắc đến thực hành",
@@ -160,7 +178,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude/agentic-engineering-fullstack-app.html": {
     "subject": "Building a Full-Stack App with Agentic Engineering — Learning Notes",
@@ -169,7 +188,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude/agentic_workflow.html": {
     "subject": "The Captain's Agentic Engineering Workflow",
@@ -178,7 +198,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude/akm-hay-de-toi-bo-sung-thong-tin.html": {
     "subject": "AKM — skill giữ lại lý do, không chỉ giữ kết luận",
@@ -187,7 +208,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude/ascii-diagram-do-thi-don-gian-duoc-ma.html": {
     "subject": "ascii-diagram — sơ đồ không vỡ, và một skill được dựng ra sao",
@@ -196,7 +218,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude/bash-cli-scaffold-ban-tao-tool-cho-agent-nhu-the-nao.html": {
     "subject": "Bạn tạo tool cho agent như thế nào — đọc một cặp skill bash CLI",
@@ -205,7 +228,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude/cach-su-dung-claude-code.html": {
     "subject": "Cách sử dụng Claude Code trong dự án phần mềm",
@@ -214,7 +238,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude/cach-toi-tao-compose-research-claude-skill.html": {
     "subject": "Cách tôi tạo skill research-compose cho Claude Code",
@@ -223,7 +248,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude/nguoi-va-ai-agent.html": {
     "subject": "Người & AI-Agent — Sổ tay Phối hợp",
@@ -232,7 +258,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude/video-maker-lam-demo-video-khong-hao-nhu-ban-nghi.html": {
     "subject": "video-marker — video demo lắp ra, không quay ra",
@@ -241,7 +268,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude-inside-26-10-11.html": {
     "subject": "Claude Inside",
@@ -250,7 +278,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude-research-report-26-10-11.html": {
     "subject": "Claude Code Field Notes",
@@ -259,7 +288,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude-response-8-lop-2026-10-11.html": {
     "subject": "Claude trả về gì? 8 lớp của một response",
@@ -268,7 +298,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude-team-guide-26-10-11.html": {
     "subject": "Claude Code Team Guide",
@@ -277,7 +308,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/claude-tool-call-deep-dive-26-10-12.html": {
     "subject": "Deep Dive: Tool Call trong Claude",
@@ -286,7 +318,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/engineer-va-claude-code-26-10-11.html": {
     "subject": "Engineer trong giai đoạn AI và cách Claude Code hoạt động",
@@ -295,7 +328,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/phantinh-nghiep-vu-kien-truc-26-10-15.html": {
     "subject": "PHẢN-TỈNH: nghiệp vụ và kiến trúc",
@@ -304,7 +338,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/summary-posts/2026-10-20-alexandr-wang-khoi-nghiep-va-sieu-tri-tue-thoi-ai.html": {
     "subject": "Alexandr Wang: khởi nghiệp và siêu trí tuệ thời AI",
@@ -313,7 +348,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/summary-posts/2026-11-21-nghia-dia-ai-va-duong-lui-cua-nguoi-dung.html": {
     "subject": "Nghĩa địa AI và đường lui của người dùng",
@@ -322,7 +358,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/ai/typesafe-jev-brief-v3.html": {
     "subject": "TypeSafe AI / Jev — Engineering Brief · v3",
@@ -331,7 +368,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/others/apollo13-con-da-ve-dat-me.html": {
     "subject": "Con đã về đất mẹ · Apollo 13 và phương pháp tư duy",
@@ -340,7 +378,8 @@
     "categories": [
       "Tư duy giải quyết vấn đề"
     ],
-    "feature_img": "topics/others/apollo13-con-da-ve-dat-me.webp"
+    "feature_img": "topics/others/apollo13-con-da-ve-dat-me.webp",
+    "audio": ""
   },
   "topics/radars/ai-repo-radar.html": {
     "subject": "AI Repo Radar",
@@ -349,7 +388,8 @@
     "categories": [
       "AI & Claude Code"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/tech-reports/26-09-26--ai-dev--2026-07-01_2026-09-26.html": {
     "subject": "Phát triển phần mềm với AI — Quý 3/2026",
@@ -358,7 +398,8 @@
     "categories": [
       "Báo cáo công nghệ"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   },
   "topics/tech-reports/26-11-28--claude-dev--2026-09-27_2026-11-26.html": {
     "subject": "Claude cho developer — 27/9 đến 26/11/2026",
@@ -367,6 +408,7 @@
     "categories": [
       "Báo cáo công nghệ"
     ],
-    "feature_img": ""
+    "feature_img": "",
+    "audio": ""
   }
 }
