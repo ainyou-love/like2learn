@@ -51,7 +51,7 @@ function resourceEntry(post, info) {
     description.textContent = post.meta.description;
     li.append(description);
   }
-  const details = info.filter(Boolean).join(" · ");
+  const details = [...info, post.meta?.audio ? "🎧 Có bản nghe" : ""].filter(Boolean).join(" · ");
   if (details) {
     const meta = document.createElement("p");
     meta.className = "post-meta";

@@ -76,5 +76,34 @@ async function showReader(path) {
   frame.addEventListener("load", () => followFrameLinks(frame));
   const hero = featureImage(metadata, meta);
   document.body.append(bar, ...(hero ? [hero] : []), frame);
+  audioMode(metadata, meta, frame, subject);
+}
+
+// Audio mode: a post whose metadata names a narration manifest ("audio": "<…>.audio.json", made by
+// _tools/post_audio.py) gets a player under the page. Posts without one never load the script.
+function loadScriptOnce(src) {
+  loadScriptOnce.cache ??= {};
+  return (loadScriptOnce.cache[src] ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  }));
+}
+
+async function audioMode(metadata, meta, frame, subject) {
+  if (metadata.audio_enabled === false || !meta?.audio) return;
+  try {
+    await loadScriptOnce("/assets/post-audio.js");
+    await window.l2lMountAudio({
+      manifestUrl: resourceFileUrl(`/${RESOURCE_ROOT}/${meta.audio}`),
+      frame,
+      subject,
+      cover: meta.feature_img ? resourceFileUrl(`/${RESOURCE_ROOT}/${meta.feature_img}`) : "",
+    });
+  } catch (error) {
+    console.warn("audio mode unavailable:", error);
+  }
 }
 </script>
