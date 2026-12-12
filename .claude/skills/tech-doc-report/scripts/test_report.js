@@ -209,6 +209,22 @@ if (ytSources.length) {
   ok(yts.length === 0, 'no youtube sources in this dataset, no facades rendered');
 }
 
+console.log('\n== playbook ==');
+const pb = R.DATA && R.DATA.playbook;
+if (pb) {
+  const box = $('#b-playbook'), hl = $('#b-highlights');
+  ok(!!box && !!(box.compareDocumentPosition(hl) & 4), 'the playbook renders above the highlights');
+  ok($$('#b-playbook .caps>li').length === (pb.capabilities || []).length &&
+     $$('#b-playbook .pracs>li').length === (pb.practices || []).length,
+     'every capability and practice renders');
+  const btn = $('#b-setup-prompt [data-act="copy"]');
+  ok(!!btn && btn.dataset.copy === pb.setup_prompt.text, 'the copy button carries the exact prompt');
+  ok($('#b-setup-prompt pre').textContent === pb.setup_prompt.text, 'and the reader sees the same text');
+  ok(!!$('#sidebar a[href="#b-setup-prompt"]'), 'the sidebar links straight to the prompt');
+} else {
+  ok(!$('#b-playbook') && !$('#b-setup-prompt'), 'no playbook in this dataset, nothing rendered');
+}
+
 console.log('\n== checklist ==');
 if (R.DATA && (R.DATA.checklist || []).length) {
   const box = $('.ck input');

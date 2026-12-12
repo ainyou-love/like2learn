@@ -11,6 +11,8 @@
   /* A printed page loses every href, so print the destination after the text. */
   .xl::after,.src .ttl a::after{content:" (" attr(href) ")";font:400 9pt var(--mono);
     color:#444;word-break:break-all}
+  .pb .prompt .bar{display:none}
+  .pb .prompt pre{max-height:none;overflow:visible}
   #jsonview{display:none}
   a{text-decoration:none;color:#000}
 }

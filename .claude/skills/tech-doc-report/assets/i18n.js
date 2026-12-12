@@ -105,6 +105,17 @@ const I18N = {
 "ui.window":             {vi:"Kỳ báo cáo", en:"Reporting window"},
 "ui.generated":          {vi:"Tạo lúc", en:"Generated"},
 "ui.print":              {vi:"In", en:"Print"},
+"nav.playbook":          {vi:"Làm được gì mới", en:"What you can do now"},
+"nav.setup_prompt":      {vi:"Prompt rà soát setting", en:"Setup review prompt"},
+"pb.capabilities":       {vi:"Tính năng mới", en:"New capabilities"},
+"pb.practices":          {vi:"Cách làm engineer đang chia sẻ", en:"What engineers are sharing"},
+"pb.start":              {vi:"Nên bắt đầu từ đâu", en:"Where to start"},
+"support.measured":      {vi:"Có số đo", en:"Measured"},
+"support.independent":   {vi:"Nhiều nguồn độc lập", en:"Independent sources"},
+"support.disputed":      {vi:"Còn tranh cãi", en:"Disputed"},
+"ui.dissent":            {vi:"Ngược lại:", en:"On the other hand:"},
+"ui.caution":            {vi:"Lưu ý:", en:"Caution:"},
+"ui.copy_prompt":        {vi:"Copy prompt", en:"Copy prompt"},
 /* @@SLOT:I18N_KEYS */
 };
 /* @@END:I18N */

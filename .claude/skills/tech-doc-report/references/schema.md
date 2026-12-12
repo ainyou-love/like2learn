@@ -85,6 +85,7 @@ type Report = {
     subtitle: LText;
     data_quality_note: LText;     // what this report could not establish
   };
+  playbook?:   Playbook;        // rendered first, above the highlights
   highlights:  { id; rank: number; text: LText; item_ids: string[] }[];
   sections:    Section[];
   stack_actions: { id; target: string; action: Action; text: LText; item_ids: string[] }[];
@@ -98,6 +99,40 @@ type Report = {
   sources:     Source[];
 };
 ```
+
+```ts
+type Playbook = {
+  intro: LText;                   // which period it covers, in one or two sentences
+  capabilities: {                 // what the reader can newly do
+    id: string;                   // "PB-C1"
+    name: string; version: string | null;   // neutral
+    date: ISODate;                // when it shipped; may precede the window, so it is shown
+    text: LText;                  // what it lets you do, not what changed
+    caution: LText | null;        // plan, beta status, or the way it bites
+    commands: string[]; item_ids: string[];
+    source_ids: string[];         // at least one
+  }[];
+  practices: {                    // how engineers work with it
+    id: string;                   // "PB-P1"
+    support: "measured" | "independent" | "disputed";
+    title: LText; text: LText;    // who does it and how, with names
+    dissent: LText | null;        // who does the opposite, or what it costs; required when disputed
+    item_ids: string[];
+    source_ids: string[];         // at least two, from different publishers
+  }[];
+  start: { id: string; order: number; text: LText }[];   // "PB-S1"
+  setup_prompt: { intro: LText; text: string };          // text: NEUTRAL, English only
+};
+```
+
+`playbook` is the one block about opportunity; the rest of the report is mostly
+about what broke. `setup_prompt.text` comes from
+`references/setup-review-prompt.md`.
+
+`support` is about evidence, not about agreement with the practice. `measured`
+means someone published numbers, `independent` means several unrelated people
+describe doing it, and `disputed` means experienced people do opposite things
+and the reader has to choose. A habit with one source does not belong here.
 
 `data_quality_note` is not boilerplate. It is where the report says what it
 could not establish — which topics were thin, which numbers rest on one
@@ -201,6 +236,10 @@ Errors (exit 1) — the page would be quietly wrong:
 12. A conflict with fewer than two competing values.
 13. `default_language` not in `languages`; `from` after `to`.
 14. No sections, or no sources.
+15. A `playbook` with neither capabilities nor practices, or an entry in either
+    without `source_ids`; a practice whose sources share one publisher, or a
+    `disputed` one without `dissent`.
+16. A `setup_prompt.text` that is empty, not English, or still has a `{{slot}}`.
 
 Warnings (still exit 0) — worth a look, not always wrong:
 

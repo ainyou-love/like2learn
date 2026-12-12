@@ -53,7 +53,7 @@ region per name.
 | atom | what it does |
 |---|---|
 | `Text` | renders an `LText`; falls back to the other language and marks it rather than going blank |
-| `Badge` | `variant` picks the I18N namespace: `action` \| `truth` \| `tag` \| `trust` \| `kind` \| `srctype` |
+| `Badge` | `variant` picks the I18N namespace: `action` \| `truth` \| `tag` \| `trust` \| `kind` \| `srctype` \| `support` |
 | `DateLabel` | ISO date honouring `date_precision`; `tbd` prints the localized "no date yet" |
 | `CiteChip` | `[n]` with a hover card; click jumps to the source. An unknown id renders `[?]` and warns |
 | `Cites` | a list of chips |
@@ -93,6 +93,7 @@ Read `DATA`, compose atoms.
 | `Sidebar` | nav with live counts, then `FilterPanel`; a drawer under 900px |
 | `FilterPanel` | AND across groups, OR within one. Counts ignore their own group, so a chip says "how many would I get", not "how many are left" |
 | `HeroHighlights` | ranked highlights plus the `data_quality_note` callout |
+| `Playbook` | new capabilities, engineers' practices, where to start, and the copyable setup prompt. Rendered by `HeroHighlights` right under the title; absent when the dataset has no `playbook` |
 | `StackActionsTable` | target, action, what, linked items |
 | `DeadlineTimeline` | sorted by date; undated entries last, because they cannot be planned around |
 | `SectionBlock` | title, summary, items; distinguishes "nothing happened" from "nothing matches your filter" |

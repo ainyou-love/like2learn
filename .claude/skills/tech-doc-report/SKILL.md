@@ -41,7 +41,7 @@ report inherits it.
 | `assets/shell.html` | the page skeleton, with the manifest and edit protocol |
 | `assets/tokens.css` `base.css` | colour tokens for both themes, element defaults |
 | `assets/atoms.css` `atoms.js` | LAYER 2 — 17 atoms, pure `(props, ctx) -> string` |
-| `assets/biz.css` `biz.js` | LAYER 3 — 14 business components |
+| `assets/biz.css` `biz.js` | LAYER 3 — 15 business components |
 | `assets/layout.css` `print.css` | mobile-first layout, then the print sheet |
 | `assets/i18n.js` | every UI string and enum label, one key per line |
 | `assets/app-state.js` `app-view.js` `app-events.js` | LAYER 4 — dataset and indexes; filters, router and render; events and boot |
@@ -49,7 +49,8 @@ report inherits it.
 | `scripts/merge_sections.py` | fragments to one dataset; collapses duplicate sources |
 | `scripts/validate_report.py` | the schema, enforced |
 | `scripts/build_report.py` | assets + dataset to the deliverable |
-| `scripts/test_report.js` | jsdom acceptance suite; 80 checks |
+| `scripts/fetch_x.py` | reads public X posts, threads and Articles without an account; `test_fetch_x.py` checks its parsing |
+| `scripts/test_report.js` | jsdom acceptance suite |
 | `references/sample-report.json` | a small valid dataset, for testing components |
 
 **Read `references/schema.md` before writing any data**, and
@@ -121,6 +122,24 @@ Read the fragments, then write `<scratch>/frags/shared.json`: `meta`,
 cannot rank the week's three most important items. `research-brief.md` has the
 per-block table and the one ordering constraint that bites (`conflicts` and
 source-id renumbering).
+
+### 3b — Write the playbook, the block the reader sees first
+
+Write `<scratch>/frags/playbook.json`: what the reader can newly do, how
+engineers are using it, where to start, and one English prompt they paste into
+Claude Code to have their own setup reviewed. The page renders it above the
+highlights. `research-brief.md` ("The playbook") says how to fill each part;
+the prompt comes from `references/setup-review-prompt.md`.
+
+The engineers' practices need their own research: dispatch one agent per lane
+(official, YouTube, X, community, the Agile Manifesto generation, GitHub) from
+`references/playbook-research.md`. Expect it to cost about as much as the topic
+sweep. Reuse the previous report's practices when its research is under three
+months old, and only look for what changed.
+
+The topic agents hunt for breakage, so this needs its own pass over the
+changelogs for what was added. Skip the block only when nothing new is worth
+adopting.
 
 ### 4 — Merge, then validate
 
@@ -277,6 +296,8 @@ Rewrite `/Users/<name>/` as `~/`; the suite fails the build if one survives.
 |---|---|
 | `references/schema.md` | before writing any data — field classes, every type, what validation refuses |
 | `references/research-brief.md` | dispatching the agents, running the sweep pass, or writing `shared.json` |
+| `references/playbook-research.md` | researching how engineers work with agents |
+| `references/setup-review-prompt.md` | writing the playbook's copyable prompt |
 | `references/component-catalog.md` | before touching a component, adding a component type, or editing a built page |
 | `references/presets/ai-dev.md` | the default subject: the fourteen topics and their briefs |
 | `references/presets/_template.md` | the subject is not AI-assisted development |

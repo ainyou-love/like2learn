@@ -13,6 +13,7 @@ Expected layout in --dir:
                        + checklist + verify + conflicts + glossary
     section-A.json     { "section": {...}, "sources": [...] }
     section-B.json     ...
+    playbook.json      { "playbook": {...}, "sources": [...] }   optional, ids PB-S01..
 
     merge_sections.py --dir <dir> --out report.json
 """
@@ -25,7 +26,7 @@ import pathlib
 import re
 import sys
 
-ORDER = ["schema_version", "meta", "highlights", "sections", "stack_actions",
+ORDER = ["schema_version", "meta", "playbook", "highlights", "sections", "stack_actions",
          "deadlines", "checklist", "verify", "conflicts", "glossary", "sources"]
 
 
@@ -81,7 +82,8 @@ def main() -> int:
     sections: list = []
     notes: list = []
 
-    for f in frags:
+    playbook_f = d / "playbook.json"
+    for f in frags + ([playbook_f] if playbook_f.exists() else []):
         frag = json.loads(f.read_text())
         sec = frag.get("section") or {}
         local = {s["id"]: s for s in frag.get("sources") or []}
@@ -106,7 +108,10 @@ def main() -> int:
                 remap[sid] = new["id"]
                 by_url[key] = new
                 sources.append(new)
-        sections.append(sec)
+        if f == playbook_f:
+            out["playbook"] = frag["playbook"]
+        else:
+            sections.append(sec)
 
     def rewrite(node):
         if isinstance(node, dict):
@@ -122,6 +127,7 @@ def main() -> int:
                 rewrite(v)
 
     rewrite(sections)
+    rewrite(out.get("playbook"))
     rewrite(out.get("deadlines"))
     rewrite(out.get("conflicts"))
 

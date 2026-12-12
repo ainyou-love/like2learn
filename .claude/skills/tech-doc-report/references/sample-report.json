@@ -37,6 +37,77 @@
       "en": "Everything in this file is fixture data, not real research output."
     }
   },
+  "playbook": {
+    "intro": {
+      "vi": "Phần mẫu: hai việc mới làm được trong kỳ.",
+      "en": "Sample block: what became possible in this window."
+    },
+    "capabilities": [
+      {
+        "id": "PB-C1",
+        "name": "Sample feature",
+        "version": "1.2.0",
+        "date": "2026-09-26",
+        "text": {
+          "vi": "Chạy lại một bước đã lỗi mà không làm lại từ đầu.",
+          "en": "Resume a failed step without starting over."
+        },
+        "caution": {
+          "vi": "Đang beta.",
+          "en": "In beta."
+        },
+        "commands": [
+          "sample resume"
+        ],
+        "item_ids": [
+          "H-001"
+        ],
+        "source_ids": [
+          "S001"
+        ]
+      }
+    ],
+    "practices": [
+      {
+        "id": "PB-P1",
+        "title": {
+          "vi": "Kiểm chứng trước khi commit",
+          "en": "Verify before committing"
+        },
+        "text": {
+          "vi": "Chạy app thật, không chỉ unit test.",
+          "en": "Run the real app, not only unit tests."
+        },
+        "item_ids": [],
+        "source_ids": [
+          "S001",
+          "S002"
+        ],
+        "support": "independent",
+        "dissent": {
+          "vi": "Chậm hơn với thay đổi nhỏ.",
+          "en": "Slower for small changes."
+        }
+      }
+    ],
+    "start": [
+      {
+        "id": "PB-S1",
+        "order": 1,
+        "text": {
+          "vi": "Thử trên một repo nhỏ.",
+          "en": "Try it on one small repository."
+        }
+      }
+    ],
+    "setup_prompt": {
+      "intro": {
+        "vi": "Dán vào Claude Code trong repo của bạn.",
+        "en": "Paste into Claude Code in your repository."
+      },
+      "text": "Review my setup.\nDo not edit <anything> until I approve \"specific\" items."
+    }
+  },
   "highlights": [
     {
       "id": "HL-1",

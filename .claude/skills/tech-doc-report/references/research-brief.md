@@ -10,6 +10,7 @@ the rules you keep for yourself.
 - [The per-topic brief](#the-per-topic-brief)
 - [The sweep pass](#the-sweep-pass)
 - [What the orchestrator writes](#what-the-orchestrator-writes)
+- [The playbook](#the-playbook)
 - [Research rules worth restating](#research-rules-worth-restating)
 
 ## Why one agent per topic
@@ -238,6 +239,35 @@ inside `sections`, `deadlines` and `conflicts`. So either write `conflicts`
 into `shared.json` using the namespaced ids before merging and let the merge
 rewrite them, or write it after the merge using the final `S0nn` ids. Do not
 mix the two.
+
+## The playbook
+
+The topic agents answer "what do I have to change", so they drop features that
+break nothing. The playbook answers the other question, "what can I do now that
+I could not before", and it is what the reader sees first. Write it yourself
+after the sweep, into `<scratch>/frags/playbook.json`:
+
+```json
+{ "playbook": { ... }, "sources": [ ...ids PB-S01, PB-S02... ] }
+```
+
+Give every page it cites its own `PB-Snn` entry, even one a topic already
+cites; the merge collapses them by URL. `item_ids` are stable, so use them
+freely.
+
+- **capabilities** (4-10): re-read the changelogs for what was *added*, not only
+  the fragments. State what the reader can do with it. Put the plan, the beta
+  status or the risk in `caution`. One that shipped in the previous window may
+  appear when it is still new to most readers; its date is shown, and `intro`
+  says the block reaches back.
+- **practices** (5-9): how experienced engineers work, from the separate
+  research pass in `playbook-research.md`: six lanes of sources, at least two
+  independent sources per practice, and the other side of the argument.
+- **start** (3-5): the order to adopt things in, cheapest and safest first.
+- **setup_prompt**: the template in `setup-review-prompt.md`, with this
+  period's capabilities in its slot.
+
+Nothing new worth adopting is a real answer: leave `playbook` out.
 
 ## Research rules worth restating
 

@@ -33,7 +33,10 @@ Biz.Sidebar = (D, ctx) => {
     '<a href="' + href + '" data-act="jump"' + (n == null ? '' : ' data-n="' + n + '"') + '>' +
     (key ? '<span class="k">' + esc(key) + '</span>' : '') + '<span>' + esc(label) + '</span>' +
     (n == null ? '' : '<span class="n">' + n + '</span>') + '</a>';
+  const pb = D.playbook;
   let h = '<h4>' + esc(ctx.t('nav.overview')) + '</h4>' +
+    (pb ? link('#b-playbook', ctx.t('nav.playbook'), (pb.capabilities || []).length) +
+      link('#b-setup-prompt', ctx.t('nav.setup_prompt')) : '') +
     link('#b-highlights', ctx.t('nav.highlights'), (D.highlights || []).length) +
     link('#b-stack', ctx.t('nav.stack_actions'), (D.stack_actions || []).length) +
     link('#b-deadlines', ctx.t('nav.deadlines'), (D.deadlines || []).length) +
@@ -80,6 +83,7 @@ Biz.HeroHighlights = (D, ctx) => {
   const hs = (D.highlights || []).slice().sort((a, b) => (a.rank || 0) - (b.rank || 0));
   let h = '<header class="hero"><h1>' + Atoms.Text(D.meta.title, ctx) + '</h1>' +
     '<p class="sub">' + Atoms.Text(D.meta.subtitle, ctx) + '</p></header>' +
+    Biz.Playbook(D, ctx) +
     '<section class="blk" id="b-highlights"><h2>' + esc(ctx.t('nav.highlights')) + '</h2>';
   h += hs.length
     ? '<ol class="hl">' + hs.map(x => '<li>' + Atoms.Text(x.text, ctx, ctx.state.query) +
@@ -336,5 +340,45 @@ Biz.JsonNode = (v, key, open) => {
   return '<li>' + label + '<span class="' + cls + '">' + esc(txt) + '</span></li>';
 };
 /* @@END:JS:BIZ:JsonTab */
+
+/* @@BEGIN:JS:BIZ:Playbook */
+/* What the reader can newly do, how engineers use it, where to start, and one
+   prompt to paste. It sits above the highlights, so a report without it must
+   render exactly as before. */
+Biz.Playbook = (D, ctx) => {
+  const p = D.playbook;
+  if (!p) return '';
+  const q = ctx.state.query;
+  const refs = x => (x.item_ids || []).map(id => Biz.ItemRef(id, ctx)).join(' ') +
+    Atoms.Cites(x.source_ids, ctx);
+  const byOrder = xs => (xs || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+  const part = (key, body) => '<h3>' + esc(ctx.t(key)) + '</h3>' + body;
+  const caps = (p.capabilities || []).map(c => '<li>' +
+    '<div class="top"><b>' + esc(c.name) + '</b>' +
+      (c.version ? '<span class="ver">' + esc(c.version) + '</span>' : '') +
+      Atoms.DateLabel(c.date, 'day', ctx) + '</div>' +
+    '<p>' + Atoms.Text(c.text, ctx, q) + ' ' + refs(c) + '</p>' +
+    (c.caution ? '<p class="caution"><b>' + esc(ctx.t('ui.caution')) + '</b> ' +
+      Atoms.Text(c.caution, ctx, q) + '</p>' : '') +
+    Atoms.CodeBlock(c.commands, ctx) + '</li>').join('');
+  const pracs = (p.practices || []).map(x => '<li><b>' + Atoms.Text(x.title, ctx, q) + '</b> ' +
+    Atoms.Badge('support', x.support, ctx) + '<p>' + Atoms.Text(x.text, ctx, q) + ' ' + refs(x) +
+    '</p>' + (x.dissent ? '<p class="caution"><b>' + esc(ctx.t('ui.dissent')) + '</b> ' +
+      Atoms.Text(x.dissent, ctx, q) + '</p>' : '') + '</li>').join('');
+  const start = byOrder(p.start).map(x => '<li>' + Atoms.Text(x.text, ctx, q) + '</li>').join('');
+  const sp = p.setup_prompt;
+  return '<section class="blk pb" id="b-playbook"><h2>' + esc(ctx.t('nav.playbook')) +
+    '<span class="n">' + (p.capabilities || []).length + '</span></h2>' +
+    '<p class="sum">' + Atoms.Text(p.intro, ctx, q) + '</p>' +
+    (caps ? part('pb.capabilities', '<ul class="caps">' + caps + '</ul>') : '') +
+    (pracs ? part('pb.practices', '<ol class="pracs">' + pracs + '</ol>') : '') +
+    (start ? part('pb.start', '<ol class="hl">' + start + '</ol>') : '') + '</section>' +
+    (sp ? '<section class="blk pb" id="b-setup-prompt"><h2>' + esc(ctx.t('nav.setup_prompt')) +
+      '</h2><p class="sum">' + Atoms.Text(sp.intro, ctx, q) + '</p>' +
+      '<div class="prompt" lang="en"><div class="bar">' +
+      Atoms.CopyButton(sp.text, ctx, ctx.t('ui.copy_prompt')) + '</div>' +
+      '<pre tabindex="0">' + esc(sp.text) + '</pre></div></section>' : '');
+};
+/* @@END:JS:BIZ:Playbook */
 
 /* @@SLOT:JS_BIZ */

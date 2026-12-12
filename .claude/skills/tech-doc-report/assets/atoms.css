@@ -17,6 +17,8 @@
 .badge[data-v="watch"]{background:var(--watch-soft);color:var(--watch);border-color:currentColor}
 .badge[data-v="ignore"]{background:var(--mute-soft);color:var(--mute)}
 .badge[data-v="FACT"]{background:var(--try-soft);color:var(--try)}
+.badge[data-v="measured"]{background:var(--try-soft);color:var(--try)}
+.badge[data-v="disputed"]{background:var(--watch-soft);color:var(--watch)}
 .badge[data-v="ASSUMPTION"]{background:var(--watch-soft);color:var(--watch)}
 .badge[data-v="UNVERIFIED"],.badge[data-v="VENDOR_CLAIM"]{
   background:transparent;color:var(--fg-2);border-style:dashed;border-color:var(--line-2)}

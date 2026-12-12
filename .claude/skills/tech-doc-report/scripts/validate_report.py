@@ -41,6 +41,11 @@ TOOLCMD = re.compile(
 CMDPUNCT = re.compile(r"\s--?[A-Za-z]|&&|\|\||@\d|\$\s|`")
 
 
+# The setup prompt is English in every report language, and a slot left unfilled
+# would be pasted into somebody's terminal as is.
+VIETNAMESE = re.compile(r"[\u0102\u0103\u0110\u0111\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]")
+
+
 def looks_like_command(text: str) -> bool:
     return bool(TOOLCMD.search(text) and CMDPUNCT.search(text))
 
@@ -58,6 +63,7 @@ ENUMS = {
                     "practitioner_blog", "media", "vendor", "listicle", "community", "video"},
     "trust": {"high", "medium", "low"},
     "depth": {"brief", "standard", "deep"},
+    "support": {"measured", "independent", "disputed"},
 }
 
 
@@ -229,6 +235,53 @@ def validate(d: dict) -> Check:
     for g in d.get("glossary") or []:
         c.ltext(f"glossary {g.get('term')}", "definition", g.get("definition"), langs)
 
+    # ---- playbook (optional) ----
+    pb = d.get("playbook")
+    pb_entries: list = []
+    if pb is not None:
+        c.ltext("playbook", "intro", pb.get("intro"), langs)
+        if not pb.get("capabilities") and not pb.get("practices"):
+            c.err("playbook", "no capabilities and no practices -- leave the whole block out instead")
+        for x in pb.get("capabilities") or []:
+            where = f"playbook {x.get('id')}"
+            claim("playbook", x.get("id"), where)
+            pb_entries.append((where, x))
+            if not str(x.get("name") or "").strip():
+                c.err(where, "name is missing")
+            c.date(where, "date", x.get("date"), "day")
+            c.ltext(where, "text", x.get("text"), langs)
+            if x.get("caution") is not None:
+                c.ltext(where, "caution", x.get("caution"), langs)
+        for x in pb.get("practices") or []:
+            where = f"playbook {x.get('id')}"
+            claim("playbook", x.get("id"), where)
+            pb_entries.append((where, x))
+            c.enum(where, "support", x.get("support"), "support")
+            if x.get("dissent") is not None or x.get("support") == "disputed":
+                c.ltext(where, "dissent", x.get("dissent"), langs)
+            publishers = {sources[i].get("publisher") for i in x.get("source_ids") or [] if i in sources}
+            if x.get("source_ids") and len(publishers) < 2:
+                c.err(where, "a practice needs sources from at least two different publishers")
+            for f in ("title", "text"):
+                c.ltext(where, f, x.get(f), langs)
+        for where, x in pb_entries:
+            if not x.get("source_ids"):
+                c.err(where, "no source_ids")
+        for x in pb.get("start") or []:
+            where = f"playbook {x.get('id')}"
+            claim("playbook", x.get("id"), where)
+            c.ltext(where, "text", x.get("text"), langs)
+        sp = pb.get("setup_prompt") or {}
+        c.ltext("playbook.setup_prompt", "intro", sp.get("intro"), langs)
+        text = sp.get("text")
+        if not isinstance(text, str) or not text.strip():
+            c.err("playbook.setup_prompt", "text must be a non-empty string")
+        else:
+            if VIETNAMESE.search(text):
+                c.err("playbook.setup_prompt", "text must be English")
+            if "{{" in text:
+                c.err("playbook.setup_prompt", "text still has an unfilled {{slot}}")
+
     # ---- cross references ----
     def refs(where, ids, pool, what):
         for i in ids or []:
@@ -250,6 +303,10 @@ def validate(d: dict) -> Check:
              sources, "source_id")
 
     cited = set()
+    for where, x in pb_entries:
+        refs(where, x.get("item_ids"), items, "item_id")
+        refs(where, x.get("source_ids"), sources, "source_id")
+        cited |= set(x.get("source_ids") or [])
     for s in d.get("sections") or []:
         for it in s.get("items") or []:
             cited |= set(it.get("source_ids") or [])
