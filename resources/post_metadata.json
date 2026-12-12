@@ -410,5 +410,15 @@
     ],
     "feature_img": "",
     "audio": ""
+  },
+  "topics/tech-reports/26-12-12--claude-dev--2026-11-27_2026-12-12.html": {
+    "subject": "Claude cho developer — 27/11 đến 12/12/2026",
+    "description": "Tiếp nối báo cáo ngày 28/11: model nào đã bị gỡ, Claude Code đổi mặc định gì, lỗ hổng nào cần vá và các hạn sắp tới.",
+    "created_at": "2026-12-12T22:35:06+07:00",
+    "categories": [
+      "Báo cáo công nghệ"
+    ],
+    "feature_img": "",
+    "audio": ""
   }
 }
