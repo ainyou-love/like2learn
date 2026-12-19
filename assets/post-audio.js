@@ -392,8 +392,14 @@
     const sheetOpen = () => sheet.classList.contains("open");
     const started = () => hasPlayed || !audio.paused;
 
+    // A page that shows its blocks some other way than scrolling (a board that pans to a block)
+    // takes this over: it gets a cancelable "l2l:say" on the element being read and calls
+    // preventDefault. detail.always is true when the reader asked to be brought back.
     function followPageNow(always) {
       if (!litEl || current < 0) return;
+      const win = litEl.ownerDocument.defaultView;
+      const say = new win.CustomEvent("l2l:say", { bubbles: true, cancelable: true, detail: { always: Boolean(always) } });
+      if (!litEl.dispatchEvent(say)) return;
       const [k, n] = posInBlock[current];
       follow(litEl, n > 1 ? k / n : 0, always);
     }

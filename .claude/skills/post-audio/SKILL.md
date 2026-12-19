@@ -120,6 +120,11 @@ something on the page but out of the narration, give it `data-say-skip`. Symbols
 speech (`→` becomes a pause, `≠` "khác", `~5` "khoảng 5", `&` "và", `₫` "đồng"); extend `SPEECH`
 in `assets/post-audio.js` when a post reads a symbol badly — then rebuild the narrated posts.
 
+A post made of blocks you move between rather than scroll (a pan-and-zoom board, a canvas
+export, a deck), or one whose narration is in another language than the page, carries its
+narration beside the blocks and answers the player's `l2l:say` event to move to the block being
+read: see `references/block-visuals.md` for the contract and a template.
+
 When writing a new post meant to be listened to, keep that in mind: put the reading content in
 `<main>`, decorative text in `aria-hidden` SVG, and navigation in `<nav>`.
 
