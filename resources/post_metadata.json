@@ -331,6 +331,16 @@
     "feature_img": "",
     "audio": ""
   },
+  "topics/ai/estimating-planning-ai-human-delivery-26-12-19.html": {
+    "subject": "Estimating and planning AI plus human delivery: the method",
+    "description": "A method for estimating and planning delivery by people and AI agents together: list the work, choose a plan, turn it into hours and dates with explicit parameters, and check the result against deadlines.",
+    "created_at": "2026-12-19T13:56:48+07:00",
+    "categories": [
+      "AI & Claude Code"
+    ],
+    "feature_img": "",
+    "audio": ""
+  },
   "topics/ai/phantinh-nghiep-vu-kien-truc-26-10-15.html": {
     "subject": "PHẢN-TỈNH: nghiệp vụ và kiến trúc",
     "description": "PHẢN-TỈNH từ tổng quan đến chi tiết: một bàn làm việc AI cá nhân lái phiên Claude Code thật trong tmux. Gồm 52 module, 15 kind, luồng chat và oneshot, cầu nối host, mô hình dữ liệu, frontend và các nguyên tắc thiết kế.",

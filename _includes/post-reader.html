@@ -67,13 +67,16 @@ async function showReader(path) {
 
   const bar = document.createElement("header");
   bar.className = "bar";
-  bar.append(resourceBreadcrumb(dirs, subject), raw);
+  bar.append(resourceBreadcrumb(dirs, subject), jumpButton(true), raw);
 
   const frame = document.createElement("iframe");
   frame.className = "reader";
   frame.title = subject;
   frame.src = encodeURI(path) + location.hash;
-  frame.addEventListener("load", () => followFrameLinks(frame));
+  frame.addEventListener("load", () => {
+    followFrameLinks(frame);
+    jumpListenIn(frame.contentWindow);
+  });
   const hero = featureImage(metadata, meta);
   document.body.append(bar, ...(hero ? [hero] : []), frame);
   audioMode(metadata, meta, frame, subject);

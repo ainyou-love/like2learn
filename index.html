@@ -11,6 +11,7 @@ layout: null
   {% include resource-tree.html %}
   {% include post-views.html %}
   {% include gallery.html %}
+  {% include jump-search.html %}
   <style>
     .tabs { display: flex; gap: .25rem; margin: 0 0 1.25rem; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
     .tabs [role="tab"] { min-height: 44px; margin-bottom: -1px; padding: 0 1rem; border: 0; border-bottom: 2px solid transparent; background: none; color: inherit; font: inherit; font-weight: 600; opacity: .6; cursor: pointer; }
@@ -63,6 +64,8 @@ for (const tab of tabs) {
     selectTab(next);
   });
 }
+
+document.body.append(jumpButton());
 
 selectTab(tabs.find((tab) => tab.dataset.hash && tab.dataset.hash === location.hash) || tabs[0]);
 </script>

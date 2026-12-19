@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estimating and planning AI plus human delivery: the method</title>
+<meta name="description" content="A method for estimating and planning delivery by people and AI agents together: list the work, choose a plan, turn it into hours and dates with explicit parameters, and check the result against deadlines.">
+<style>
+  :root {
+    --bg: #faf9f5; --ink: #1f1e1d; --muted: #6b6a66; --line: #d9d7cf;
+    --section: #f3f2ec; --bar: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink); overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #bar {
+    position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+    display: flex; align-items: center; gap: 12px; pointer-events: none;
+  }
+  #bar .title, #bar .tools {
+    pointer-events: auto; background: var(--bar); border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  #bar .title {
+    padding: 8px 14px; font-size: 14px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  #bar .tools { margin-left: auto; display: flex; align-items: center; padding: 3px; flex: none; }
+  #bar button {
+    font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0;
+    border-radius: 7px; padding: 6px 10px; cursor: pointer; min-width: 32px;
+  }
+  #bar button:hover { background: #efeee8; }
+  #bar button:focus-visible { outline: 2px solid #2370cd; outline-offset: 1px; }
+  #zoomLabel { font-size: 12px; color: var(--muted); min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+  #stage { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+  #stage.drag { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .el { position: absolute; }
+  .container {
+    background: var(--section); border: 1px solid var(--line); border-radius: 16px;
+  }
+  .container > .ctitle {
+    position: absolute; left: 4px; top: -28px; height: 24px; line-height: 24px;
+    font-size: 15px; font-weight: 600; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+  .shape > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .shape > .label {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 6px 10px; text-align: center;
+  }
+  .shape.left > .label { justify-content: flex-start; text-align: left; }
+  .shape.right > .label { justify-content: flex-end; text-align: right; }
+  .rich { line-height: 1.35; white-space: pre-wrap; overflow-wrap: break-word; min-width: 0; }
+  .rich .li { display: block; padding-left: 1.4em; text-indent: -1.4em; }
+  .rich .li > .mk { display: inline-block; width: 1.4em; text-indent: 0; }
+  .rich code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; background: rgba(0,0,0,.06); border-radius: 4px; padding: 0 3px; }
+  .rich a { color: #1b64be; }
+  .text.nowrap { white-space: pre; }
+  .s-small { font-size: 14px; } .s-body { font-size: 16px; } .s-large { font-size: 28px; }
+  .s-title { font-size: 48px; font-weight: 600; letter-spacing: -0.01em; } .s-huge { font-size: 96px; font-weight: 600; }
+  table.tbl { border-collapse: collapse; table-layout: fixed; background: #fff; border: 1px solid var(--line); }
+  table.tbl td { padding: 7px 8px 7px 12px; vertical-align: top; border-top: 1px solid #e9e7df; border-left: 1px solid #f0eee7; }
+  table.tbl tr:first-child td { font-weight: 600; border-top: 0; background: #f6f5ef; }
+  table.tbl td:first-child { border-left: 0; }
+  #arrows { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .alabel { position: absolute; transform: translate(-50%, -50%); background: var(--bg); padding: 0 4px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  #bar .tabs { pointer-events: auto; background: var(--bar); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); padding: 3px; display: flex; gap: 2px; flex: none; }
+  #bar .tabs button { font-size: 13px; }
+  #bar .tools[hidden] { display: none; }
+  #bar .tabs button[aria-selected="true"] { background: #e8e6de; font-weight: 600; }
+  body.reading::before {
+    content: ''; position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 9;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  #doc[hidden] { display: none; }
+  #doc {
+    position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain;
+    display: grid; grid-template-columns: 274px minmax(0, 1fr); justify-content: center;
+    gap: 0 40px; padding: 76px 32px 96px;
+  }
+  #toc { position: sticky; top: 0; align-self: start; max-height: calc(100vh - 110px); overflow: auto; padding-right: 8px; }
+  #toc .h { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 10px; }
+  #toc a {
+    display: block; padding: 4px 10px; border-left: 2px solid var(--line); color: var(--muted);
+    text-decoration: none; font-size: 13px; line-height: 1.35;
+  }
+  #toc a:hover { color: var(--ink); background: #f1efe8; }
+  #toc a.on { color: var(--ink); border-left-color: #c6613f; font-weight: 600; }
+  #docBody { max-width: 820px; min-width: 0; font-size: 16px; line-height: 1.62; }
+  #docBody h1, #docBody h2, #docBody h3 { line-height: 1.25; letter-spacing: -0.01em; scroll-margin-top: 84px; }
+  #docBody h1 { font-size: 36px; margin: 0 0 20px; }
+  #docBody h2 { font-size: 23px; margin: 44px 0 14px; padding-top: 18px; border-top: 1px solid var(--line); }
+  #docBody h3 { font-size: 18px; margin: 28px 0 10px; }
+  #docBody p, #docBody ul, #docBody ol { margin: 0 0 14px; }
+  #docBody li { margin: 4px 0; }
+  #docBody li > p { margin: 0 0 6px; }
+  #docBody code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; background: #eeece4; border-radius: 4px; padding: 1px 5px; }
+  #docBody pre {
+    background: #f1efe8; border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; overflow-x: auto; margin: 0 0 18px; line-height: 1.5;
+  }
+  #docBody pre code { background: none; padding: 0; font-size: 13px; }
+  #docBody blockquote { margin: 0 0 16px; padding: 2px 0 2px 16px; border-left: 3px solid var(--line); color: var(--muted); }
+  #docBody hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+  #docBody a { color: #1b64be; }
+  .tw { overflow-x: auto; margin: 0 0 18px; }
+  #docBody table { border-collapse: collapse; width: 100%; font-size: 14px; background: #fff; border: 1px solid var(--line); }
+  #docBody th, #docBody td { padding: 8px 12px; text-align: left; vertical-align: top; border-top: 1px solid #e9e7df; border-left: 1px solid #f0eee7; }
+  #docBody th { background: #f6f5ef; font-weight: 600; border-top: 0; }
+  #docBody th:first-child, #docBody td:first-child { border-left: 0; }
+  #docBody td code { white-space: nowrap; }
+  @media (max-width: 1040px) {
+    #doc { grid-template-columns: minmax(0, 1fr); padding-left: 20px; padding-right: 20px; }
+    #toc { display: none; }
+  }
+  @media print {
+    #bar { display: none; }
+    body.reading::before { display: none; }
+    body { overflow: visible; }
+    #doc { position: static; display: block; overflow: visible; padding: 0; }
+    #toc { display: none; }
+    #docBody { max-width: none; }
+    #docBody h2 { break-after: avoid; }
+    .tw, #docBody pre { overflow: visible; }
+  }
+
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="title" id="barTitle"></div>
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button type="button" id="tabBoard" role="tab" aria-selected="true" aria-controls="stage">Board</button>
+    <button type="button" id="tabDoc" role="tab" aria-selected="false" aria-controls="doc">Guideline</button>
+  </div>
+  <div class="tools" id="tools" role="toolbar" aria-label="Zoom">
+    <button type="button" id="zOut" aria-label="Zoom out">&minus;</button>
+    <span id="zoomLabel">100%</span>
+    <button type="button" id="zIn" aria-label="Zoom in">+</button>
+    <button type="button" id="zFit">Fit</button>
+    <button type="button" id="z100">100%</button>
+  </div>
+</div>
+<div id="stage" role="tabpanel" aria-labelledby="tabBoard"><div id="world"></div></div>
+<div id="doc" role="tabpanel" aria-labelledby="tabDoc" hidden>
+  <nav id="toc" aria-label="Contents"><div class="h">Contents</div><a class="l2" href="#1-purpose-and-when-to-use-it">1. Purpose and when to use it</a>
+<a class="l2" href="#2-the-formula">2. The formula</a>
+<a class="l2" href="#3-five-foundation-principles">3. Five foundation principles</a>
+<a class="l2" href="#4-three-aspects-of-every-item">4. Three aspects of every item</a>
+<a class="l2" href="#5-the-work-list">5. The work list</a>
+<a class="l2" href="#6-the-plan">6. The plan</a>
+<a class="l2" href="#7-lifecycle-lanes">7. Lifecycle lanes</a>
+<a class="l2" href="#8-the-methods">8. The methods</a>
+<a class="l2" href="#9-parameters-and-their-sources">9. Parameters and their sources</a>
+<a class="l2" href="#10-the-constraint-check">10. The constraint check</a>
+<a class="l2" href="#11-the-plan-by-method-matrix">11. The plan-by-method matrix</a>
+<a class="l2" href="#12-sensitivity">12. Sensitivity</a>
+<a class="l2" href="#13-review-loop-and-recalibration">13. Review, loop and recalibration</a>
+<a class="l2" href="#14-start-on-your-project">14. Start on your project</a>
+<a class="l2" href="#15-limits-and-what-stays-judgement">15. Limits, and what stays judgement</a>
+<a class="l2" href="#16-outside-evidence-and-its-limits">16. Outside evidence, and its limits</a>
+<a class="l2" href="#appendix-a-work-list-columns">Appendix A. Work list columns</a>
+<a class="l2" href="#appendix-b-templates">Appendix B. Templates</a>
+<a class="l2" href="#appendix-c-review-checklist-common-model-errors">Appendix C. Review checklist: common model errors</a>
+<a class="l2" href="#appendix-d-report-to-the-owner">Appendix D. Report to the owner</a></nav>
+  <article id="docBody"><h1 id="estimating-and-planning-ai-plus-human-delivery-the-method">Estimating and planning AI plus human delivery: the method</h1>
+<p>A guideline for teams that deliver software with people and AI agents together. It tells you how to list the work, plan who does it and in what order, turn the plan into hours and dates, and judge the result against your deadlines. It needs no particular tool: a spreadsheet and a calendar are enough, and a small script makes it repeatable.</p>
+<p>Reading time: about 15 minutes for sections 1 to 14. The appendices hold the templates and the long tables.</p>
+<h2 id="1-purpose-and-when-to-use-it">1. Purpose and when to use it</h2>
+<p>Use it when:</p>
+<ul>
+<li>a delivery mixes agent work (code, tests, infrastructure code, drafts) with work only people can do (decisions, reviews, production changes, outside contacts);</li>
+<li>you must say whether a date or a milestone is reachable, and what would make it reachable;</li>
+<li>you must decide what runs in parallel, what runs in sequence, and who does what;</li>
+<li>someone asks what happens if a person is added, a scope is cut, or a rule of working changes.</li>
+</ul>
+<p>Do not use it for a single small task, or for breaking a feature into tickets. It pays off from about twenty work items or two people up.</p>
+<h2 id="2-the-formula">2. The formula</h2>
+<pre><code class="language-text">estimate    = method( plan( work ) )
+feasibility = compare( estimate, constraints )
+</code></pre>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Element</th>
+<th>What it is</th>
+<th>Fixed or chosen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WORK</td>
+<td>what must be done: each item with its requirement, input, output, solution, size in countable units, risk and true dependencies</td>
+<td>fixed: it changes only when the scope or a decision changes</td>
+</tr>
+<tr>
+<td>PLAN</td>
+<td>how the work is divided and deployed: who does each item, stages, flow, check mode, sync points, lane caps, head count, scope cuts</td>
+<td>a choice</td>
+</tr>
+<tr>
+<td>METHOD</td>
+<td>how a plan becomes hours and dates: the rules, their parameters, and the way of counting</td>
+<td>a choice</td>
+</tr>
+<tr>
+<td>CONSTRAINTS</td>
+<td>deadlines, milestones, outside dates, holidays</td>
+<td>the yardstick, never an input</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two consequences. The same work under a different plan gives a different result. The same plan under a different method gives a different result too. So every number you quote names its plan and its method, or it means nothing.</p>
+<p>A constraint never changes a work item and never tunes a parameter. If the result misses the date, you change the plan (or the scope, which is a plan choice), and you say so.</p>
+<h2 id="3-five-foundation-principles">3. Five foundation principles</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Principle</th>
+<th>What it asks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>Clear work</td>
+<td>Make the work clear first: what must be done, the requirement, the input, the output and the solution. The solution exists already, or an agent can derive it from named material.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Clear doer</td>
+<td>Make clear who does each item: a person, an agent, or a person with an agent.</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>Clear order</td>
+<td>Make clear what runs in parallel, what depends on something, and what must run in sequence.</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>Plan to fit the context</td>
+<td>Core parts are built and checked alone, before anything is stacked on them. The rest is built together and checked in a batch. The line between the two moves as agents get more capable.</td>
+</tr>
+<tr>
+<td>P5</td>
+<td>Transparency</td>
+<td>Success depends on transparency of the information, the spec, the solution, the expectation, the verification method and the output, all made explicit.</td>
+</tr>
+</tbody>
+</table></div>
+<p>P1 to P4 stand on P5. Each principle is a set of fields in the work list, so it can be checked, not only read (section 5).</p>
+<h2 id="4-three-aspects-of-every-item">4. Three aspects of every item</h2>
+<p>Look at each item three ways. They overlap like a Venn diagram, and the estimate is computed where all three meet.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Question</th>
+<th>Fields</th>
+<th>Layer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Nature</td>
+<td>What kind of work is it, how big, how ready?</td>
+<td>lifecycle lane, class, risk, size, requirement, input, output, solution, readiness</td>
+<td>WORK</td>
+</tr>
+<tr>
+<td>B. Execution</td>
+<td>In what order, how, with what hand-over?</td>
+<td>stage, flow, dependencies, parallel with, why serial, check mode, sync points</td>
+<td>PLAN</td>
+</tr>
+<tr>
+<td>C. Resources</td>
+<td>Who does it, with how much time?</td>
+<td>doer, person, responsible, accountable, capacity, lane cap</td>
+<td>PLAN</td>
+</tr>
+</tbody>
+</table></div>
+<p>The overlaps are the cross tables you read:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Overlap</th>
+<th>What it shows</th>
+<th>Table</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A and B</td>
+<td>what the kind of work demands of the order: what is on the serial chain, what is checked alone</td>
+<td>lifecycle lanes by stage</td>
+</tr>
+<tr>
+<td>A and C</td>
+<td>the agent and person mix by kind of work</td>
+<td>lifecycle lanes by doer</td>
+</tr>
+<tr>
+<td>B and C</td>
+<td>whose hours bind in which stage</td>
+<td>capacity table (need against available per person and stage)</td>
+</tr>
+<tr>
+<td>A, B and C</td>
+<td>one executable assignment: this work, in this order, by this doer</td>
+<td>the work list itself</td>
+</tr>
+</tbody>
+</table></div>
+<p>An item that misses an aspect cannot be estimated. Fix the item, do not guess around it.</p>
+<h2 id="5-the-work-list">5. The work list</h2>
+<p>One row per item. Size is given in countable units (endpoints, tables, contract items, flows, rounds), never in days or hours: the method turns units into time. Full column list: Appendix A.</p>
+<p>The fields per principle:</p>
+<ul>
+<li>P1: <code>item</code>, <code>requirement</code>, <code>input</code>, <code>output</code>, <code>solution</code>, <code>solution_status</code> (exists, derivable, decision, outside).</li>
+<li>P2: <code>doer</code> (AGENT, PERSON+AGENT, PERSON, OUTSIDE), <code>person</code>, <code>responsible</code>, <code>accountable</code>.</li>
+<li>P3: <code>depends_on</code>, <code>flow</code> (SERIAL, PARALLEL, SYNC), <code>parallel_with</code>, <code>why_serial</code>.</li>
+<li>P4: <code>check_mode</code> (ALONE, BATCH), <code>check_reason</code>.</li>
+<li>P5: six yes or no fields, <code>ready_info</code>, <code>ready_spec</code>, <code>ready_solution</code>, <code>ready_expect</code>, <code>ready_verify</code>, <code>ready_output</code>. The readiness score is the count of yes, 0 to 6.</li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Score</th>
+<th>Reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 to 2</td>
+<td>clarify first; do not brief an agent</td>
+</tr>
+<tr>
+<td>3 to 4</td>
+<td>may start, with the gap named on the item</td>
+</tr>
+<tr>
+<td>5 to 6</td>
+<td>ready for an agent lane</td>
+</tr>
+</tbody>
+</table></div>
+<p>Classes: BUILD (agents build it), SPEC (write or decide what to build), VERIFY (test, rehearse, compare), EXTERNAL (an outside party delivers), SYNC (people stop, compare and agree).</p>
+<p>Spec work comes in three kinds, and they cost different things:</p>
+<ul>
+<li>DRAFT: an agent writes it from existing material; a person reviews. Cost: review time.</li>
+<li>DECIDE: an owner choice closes an open point. Cost: a short sitting per point, paid once per point even when several items list it.</li>
+<li>ASK: an outside party must answer. Cost: calendar wait, not effort; writing and chasing the question is a small effort, paid once.</li>
+</ul>
+<p>Default rule: work starts before every decision is made. Each open point carries a default (for a replacement, most often &quot;do what the current system does&quot;). An ASK with a default does not hold the item; the answer only confirms or changes it later.</p>
+<p>Never type into the work list: person-days or hours; dates; a person's availability; anything that depends on who does the item. Those are plan or method.</p>
+<h2 id="6-the-plan">6. The plan</h2>
+<p>The plan says who does each item and how items run against each other. Make it with these parts.</p>
+<p><strong>Who.</strong> Mark the doer and the person on every item. Agents never take a role-bound item (approval, production apply, outside contact, signing). A person briefs, answers, gates and merges every agent lane. A shared item (&quot;any&quot;) goes each day to the person with the least backlog until someone starts it.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kind of work</th>
+<th>Responsible</th>
+<th>Accountable</th>
+<th>Consulted</th>
+<th>Informed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BUILD</td>
+<td>agent lane</td>
+<td>lead</td>
+<td>second lead</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>SPEC: DRAFT</td>
+<td>agent lane</td>
+<td>lead</td>
+<td>owner</td>
+<td>team</td>
+</tr>
+<tr>
+<td>SPEC: DECIDE</td>
+<td>owner</td>
+<td>owner</td>
+<td>lead</td>
+<td>team</td>
+</tr>
+<tr>
+<td>VERIFY</td>
+<td>person with agent</td>
+<td>lead</td>
+<td>owner</td>
+<td>team</td>
+</tr>
+<tr>
+<td>EXTERNAL</td>
+<td>outside party</td>
+<td>lead</td>
+<td>owner</td>
+<td>team</td>
+</tr>
+</tbody>
+</table></div>
+<p>(Example; adjust to your roles.)</p>
+<p><strong>Stages.</strong> A generic stage line: (1) decisions and contract freeze; (2) a deployed skeleton: tables, services with stub endpoints that match the contract, events in shape, environments applied; (3) detailed build in agent lanes, wave by wave, beside infrastructure and data-flow tests on the skeleton; (4) end-to-end rounds and fix; (5) rehearsals (migration, cut-over) and comparison with the old system; (6) cut-over and stabilisation. Stages overlap in time: an item of a later stage that does not wait for the gate may start early.</p>
+<p><strong>Flow.</strong> Every item is one of three shapes:</p>
+<ul>
+<li>SERIAL: it waits for an item of its own stage. Say why: needs the other's output; same file or schema; same person; outside wait; production risk.</li>
+<li>PARALLEL: nothing in its own stage holds it.</li>
+<li>SYNC: a sync point, where people stop, compare and agree before going on.</li>
+</ul>
+<p><strong>Check mode (P4).</strong> ALONE: built and verified on its own, with its own gate. BATCH: built with similar items and verified in one go; a batch set shares one check. Typical ALONE kinds: money or balance logic, an API contract, data migration, a production step, a schema, security and access, a decision. Typical BATCH kinds: admin screens, stub endpoints, infrastructure code for a second environment, report screens, label changes. As agents get more capable, move kinds from ALONE to BATCH and rebuild.</p>
+<p><strong>Sync points.</strong> Each sync point states: the inputs that must be ready; what it settles; the exit, as yes or no checks; what it unblocks; what happens if it fails; who attends and for how long. Typical points: contract freeze, skeleton exit, wave gate, round review, rehearsal review, go/no-go, daily checks in stabilisation. Add a weekly sync and take its hours off everyone's capacity.</p>
+<p><strong>Rules of working.</strong></p>
+<ul>
+<li>Never in parallel: two writers on the same files or schema; anything that touches production; a contract change while lanes that use it are running.</li>
+<li>Always may run in parallel: lanes on different modules after the contract freeze; infrastructure code beside feature code; spec drafts.</li>
+<li>Stop and sync when: a contract or schema changes; a lane fails its gate twice; a test breaks an assumption that needs a business answer; capacity falls short of the wave plan by more than a few days.</li>
+<li>Who decides alone: the agent lane decides how to build inside its brief; the lead decides lane split, wave order, gate and merge; the owner decides scope, dates and decisions with no default.</li>
+</ul>
+<p><strong>Head count.</strong> Head count is one parameter of the plan, not of the work. A plan that adds a person states every one of: start date, share of time on the project, lanes they may lead at once, onboarding days, which items they may take, which they may not take without rights (production access, outside contacts), and the extra sync time for everyone. Adding a person helps only when the binding constraint is work that person can take.</p>
+<h2 id="7-lifecycle-lanes">7. Lifecycle lanes</h2>
+<p>Eight lanes run across the stages. Neither class nor stage carries them, so each item names its lane.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Lane</th>
+<th>Needs</th>
+<th>Hands on</th>
+<th>Typical mix (typical, adjust)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SPEC</td>
+<td>business need</td>
+<td>requirements, rules per workflow</td>
+<td>agent drafts from existing material; person decides and reviews</td>
+</tr>
+<tr>
+<td>DESIGN</td>
+<td>standard rules</td>
+<td>overall and detailed design, contracts, data model</td>
+<td>agent drafts; person decides and reviews</td>
+</tr>
+<tr>
+<td>DEV</td>
+<td>contracts, detail</td>
+<td>merged code</td>
+<td>agent builds; person gates and merges</td>
+</tr>
+<tr>
+<td>INFRA</td>
+<td>architecture</td>
+<td>dev, test and production environments</td>
+<td>agent writes the code; person applies and owns production access</td>
+</tr>
+<tr>
+<td>TEST</td>
+<td>rules, contracts</td>
+<td>test plan, cases, runs, signed report</td>
+<td>agent writes and runs cases; person triages and signs the report</td>
+</tr>
+<tr>
+<td>MIGRATION</td>
+<td>data model, test environment</td>
+<td>reconciled data</td>
+<td>agent writes mapping and checks; person runs rehearsals on real data and reconciles</td>
+</tr>
+<tr>
+<td>RELEASE</td>
+<td>rehearsal results</td>
+<td>live system</td>
+<td>person decides and executes; agent prepares the runbook and checks</td>
+</tr>
+<tr>
+<td>OPERATE</td>
+<td>live system</td>
+<td>stable service</td>
+<td>person on call; agent prepares dashboards, alerts, runbooks</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hand-offs, in order: SPEC to DESIGN (decided rules); DESIGN to DEV and TEST content (frozen contract, built in parallel); INFRA to DEV and TEST (the skeleton and environments); DEV to TEST runs (merged lanes per wave); TEST runs to MIGRATION and RELEASE (round reports, open issues at or under the target); MIGRATION to RELEASE (rehearsed load); RELEASE to OPERATE (live system, runbooks, alarms). Each hand-off passes a sync point. Check the list against your scope for gaps: test plan, test report, monitoring, rollback, a dev environment.</p>
+<h2 id="8-the-methods">8. The methods</h2>
+<p>Run more than one way of counting on the same plan. They count different things, and the gaps between them are information.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it counts</th>
+<th>What it ignores</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Person-day formula</td>
+<td>size of each item: hours per unit x count x agent multiplier x risk / 8, summed</td>
+<td>people, order, waits, the lead's limits</td>
+<td>comparison with earlier estimates; the size of one item</td>
+</tr>
+<tr>
+<td>Lane-and-wave schedule (likely run)</td>
+<td>each person's hours day by day: lead hours per lane, own items, sync points; dependencies; lane caps; outside waits; agent build days as calendar time</td>
+<td>better ordering by hand (it is greedy); merge conflicts; agent cost</td>
+<td>the main plan; the binding constraint</td>
+</tr>
+<tr>
+<td>Monte Carlo</td>
+<td>the same schedule, repeated with every ranged parameter drawn (triangular) and every risk event drawn yes or no</td>
+<td>correlation between ranges unless you model it; risk events are independent</td>
+<td>commitment: P50, P80, the chance of each date</td>
+</tr>
+<tr>
+<td>Capacity table by hand</td>
+<td>hours needed per person and stage against the hours the calendar gives in that stage's slot</td>
+<td>order inside a stage</td>
+<td>cross-check of the schedule</td>
+</tr>
+</tbody>
+</table></div>
+<p>The lane-and-wave model in short:</p>
+<ul>
+<li>Person time = lead hours per lane + own items + sync points.</li>
+<li>Lead hours per lane = (brief + merge + size factor x (questions + gate) + (1 - first-pass rate) x rework), x a money factor for a lane that touches money. A lane in a BATCH set shares one gate with the set.</li>
+<li>Spec rule: a BUILD item whose spec is missing gets no agent discount (the person pays the item's hours less the lane lead share); partial gets half; ready gets the full discount. An item that depends on the SPEC item that writes its spec counts as ready, so the gap is never paid twice.</li>
+<li>Agent build time is calendar time, not a person's time. While agents build, the lead coordinates, monitors, adjusts and plans the next wave.</li>
+<li>An outside wait is calendar time, not effort. Effort beside a wait or a minimum duration is spread over it.</li>
+<li>Daily capacity of a person = 8 h x (1 - share on other work) - weekly sync / 5, from the day they are free.</li>
+<li>Fixed events (a cut-over window, a dress rehearsal) last exactly their days; their hours are spent in them, overtime included.</li>
+<li>End-to-end rounds can be derived from an issue count: round-1 issues = cases x issue rate; each round fixes a share of what is open; rounds repeat until no more than the target is open.</li>
+</ul>
+<p>The binding constraint is usually a person's hours, not the agents' speed.</p>
+<h2 id="9-parameters-and-their-sources">9. Parameters and their sources</h2>
+<p>Keep every number in a rules file, apart from the work list. Each parameter records its value, its low and high where a range applies, its unit and its source kind:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Source kind</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>measured</td>
+<td>counted from your own records</td>
+<td>gate first-pass rate from the last lanes</td>
+</tr>
+<tr>
+<td>stated by the owner</td>
+<td>given by the person who owns the plan</td>
+<td>build window length</td>
+</tr>
+<tr>
+<td>judgement</td>
+<td>a reasoned guess</td>
+<td>share of time on other work</td>
+</tr>
+</tbody>
+</table></div>
+<p>Check judgement values first when a result looks wrong. Replace them with measured values as soon as you have them (section 13).</p>
+<h2 id="10-the-constraint-check">10. The constraint check</h2>
+<p>Constraints have a kind: HARD (cannot move), WISH (a target), EXTERNAL (set by someone else). Read them two ways.</p>
+<p><strong>Forward.</strong> Does this plan, by this method, reach each constraint? Status rule: MET when the P80 is on or before the date; AT RISK when the P50 is but the P80 is not; MISSED otherwise. Add the effort form for each HARD date: per person, the human days the plan needs before the date against the human days the calendar gives that person.</p>
+<p><strong>Reverse.</strong> With this plan and these people, how much of the work fits before the date, by priority? List the items that end after it.</p>
+<p>Then, and only then, choose: a different plan, a scope cut, a later date, or more people. Each choice is a new row in the matrix, not an edited number.</p>
+<h2 id="11-the-plan-by-method-matrix">11. The plan-by-method matrix</h2>
+<p>Rows are plans, columns are methods. A second table runs the base plan through method variants (parameter sets).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Plan</th>
+<th>Person-day view</th>
+<th>Likely run</th>
+<th>Monte Carlo P50 / P80</th>
+<th>Chance of the HARD date</th>
+<th>Capacity table</th>
+<th>Need / has per person</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>base</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+<tr>
+<td>plus one person</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+<tr>
+<td>scope cut</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table></div>
+<p>Across a row: same plan, different method, different result. Down a column: same work, different plan, different result. Before you build it, prove that every plan keeps the same work items and the same work fields, except the items it declares as cut.</p>
+<h2 id="12-sensitivity">12. Sensitivity</h2>
+<p>Two tools, both used to choose what to measure first, never to choose a value:</p>
+<ul>
+<li>One at a time: set each ranged parameter to its low and then its high end, keep the rest at likely, and record how far the finish moves in working days. Rank by the larger move.</li>
+<li>A grid over the two judgement values that matter most, with a break-even search: how far would each have to move for the HARD date to reach a 50% chance?</li>
+</ul>
+<p>If no believable cell of the grid reaches the date, say so plainly. That is a result, not a failure of the model.</p>
+<h2 id="13-review-loop-and-recalibration">13. Review, loop and recalibration</h2>
+<p><strong>Independent review before any result is trusted.</strong> Give a reviewer who did not build the model the work list, the rules and the outputs, not your conclusion. Ask them to trace one person's schedule week by week and to check the list in Appendix C. Record each finding with its class (bug: the code does not do what the guideline says; model error: a wrong dependency, double count or placement), its fix and its size in days.</p>
+<p><strong>Cross-check.</strong> The capacity table and the scheduler must agree on the finish within about a week. If they do not, find out why before you trust either.</p>
+<p><strong>The loop.</strong> Edit the work, the plan marks or the rules. One command rebuilds every figure; the same inputs give the same output. Read the matrix and the binding constraint. Decide. Repeat.</p>
+<p><strong>Recalibrate after about two weeks of real lanes.</strong> Read, from your own records, and put into the rules with the source changed to measured:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Read</th>
+<th>From</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lead minutes per lane: brief, questions, gate, merge</td>
+<td>the lead's log per lane</td>
+</tr>
+<tr>
+<td>lanes passed at the first gate / lanes gated</td>
+<td>gate results and send-backs</td>
+</tr>
+<tr>
+<td>working days from dispatch to merge, by size</td>
+<td>lane list and merge times</td>
+</tr>
+<tr>
+<td>fix lanes per build lane</td>
+<td>lane list</td>
+</tr>
+<tr>
+<td>round-1 issues per test case</td>
+<td>the first end-to-end report</td>
+</tr>
+<tr>
+<td>issues fixed per round</td>
+<td>round reports</td>
+</tr>
+<tr>
+<td>words reviewed per hour on drafts</td>
+<td>the lead's log</td>
+</tr>
+<tr>
+<td>hours per decided point; per logic session</td>
+<td>decision records</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rebuild and send the new dates to the owner. Hold a sync point for it.</p>
+<h2 id="14-start-on-your-project">14. Start on your project</h2>
+<ol>
+<li>Write the goal and the boundary in three lines: what is in, what is out, the HARD dates.</li>
+<li>List the work with the P1 fields and a lifecycle lane per item. Size in units. Where a field is unknown, write <code>open:</code> and the question; do not invent it.</li>
+<li>Mark the class, the doer and the person (P2); the dependencies and the flow (P3); the check mode (P4); the six readiness fields (P5).</li>
+<li>Write the rules file: people and their availability, rates per unit, lane parameters, waits, sync hours, constraints, capacity phases. Give every parameter its source kind.</li>
+<li>Define the base plan and two or three alternative plans (one more person, a scope cut, a different check-mode line), each stating what it changes.</li>
+<li>Build: the person-day view, the likely run, the Monte Carlo, the capacity table. Check that the scheduler and the capacity table agree.</li>
+<li>Have the model reviewed independently against Appendix C. Fix and rebuild.</li>
+<li>Run the constraint check both ways. Report to the owner with the plan and method named on every number, the binding constraint, what was not verified, and the decisions needed with a default for each.</li>
+<li>After two weeks of real lanes, recalibrate and report again.</li>
+</ol>
+<h2 id="15-limits-and-what-stays-judgement">15. Limits, and what stays judgement</h2>
+<ul>
+<li>The parameters of agent lanes come from whatever lanes you have run. Until you measure your own, every lane figure is judgement, and so is any effect you expect from a skeleton first or a recorded comparison suite.</li>
+<li>The schedule is greedy. A person can order work better by hand; the capacity table bounds how much.</li>
+<li>Ranges are independent unless you model a link. Risk events are independent.</li>
+<li>Merge conflicts between lanes, agent cost and machine limits are not counted.</li>
+<li>Readiness is a reading aid. Its cost is already in the spec rule; do not add a second penalty.</li>
+<li>Judgement stays judgement: the share of time people spend on other work, how fast the owner decides, how long outside parties take, and how much rework a gate sends back.</li>
+</ul>
+<h2 id="16-outside-evidence-and-its-limits">16. Outside evidence, and its limits</h2>
+<ul>
+<li>Measured on in-house lanes in the delivery this method came from: one lead with parallel agent lanes built a feature set in a few working days; the end-to-end tail that followed was longer than the build and still open. One sample.</li>
+<li>Experienced developers were 19% slower with an AI assistant on their own mature code in a controlled study (METR, 2025). A different mode from spec-first agent lanes, but a warning that self-reports overstate gains.</li>
+<li>Teams with heavy AI use merged more pull requests and spent more time in review (Faros AI, 2025, vendor telemetry). AI raised throughput and instability together (DORA, 2025, survey). Both point at review and verification as the bottleneck.</li>
+<li>When people state 90% intervals, the actual value falls inside only about 50% to 64% of the time (Jorgensen, several studies). Hence ranges and a Monte Carlo, not single values.</li>
+<li>Uncertainty did not narrow as projects went on, and IT cost overruns are fat-tailed (Little, 2006; Flyvbjerg and others, 2022). Hence P80, not a mean plus a flat contingency.</li>
+<li>Migration practice: parallel runs over two to three billing cycles (vendor guidance); a migration stalled while its engineers were shared with other work (a practitioner report).</li>
+</ul>
+<p>Limits: no controlled study measures one lead with several parallel agent lanes; vendor figures are correlational; the in-house sample is one delivery. Measure your own first lanes and trust them over outside averages.</p>
+<h2 id="appendix-a-work-list-columns">Appendix A. Work list columns</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Aspect</th>
+<th>Layer</th>
+<th>Meaning</th>
+<th>Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>A</td>
+<td>WORK</td>
+<td>stable key; keep it when the row changes</td>
+<td>unique text</td>
+</tr>
+<tr>
+<td>item</td>
+<td>A</td>
+<td>WORK</td>
+<td>what the work is</td>
+<td>text</td>
+</tr>
+<tr>
+<td>requirement, input, output</td>
+<td>A</td>
+<td>WORK</td>
+<td>P1, one short phrase each; <code>open: &lt;question&gt;</code> when unknown</td>
+<td>text</td>
+</tr>
+<tr>
+<td>solution</td>
+<td>A</td>
+<td>WORK</td>
+<td>the chosen option, or <code>open: &lt;id&gt;</code></td>
+<td>text</td>
+</tr>
+<tr>
+<td>solution_status</td>
+<td>A</td>
+<td>WORK</td>
+<td>P1</td>
+<td>exists, derivable, decision, outside</td>
+</tr>
+<tr>
+<td>discipline</td>
+<td>A</td>
+<td>WORK</td>
+<td>lifecycle lane</td>
+<td>SPEC, DESIGN, DEV, INFRA, TEST, MIGRATION, RELEASE, OPERATE</td>
+</tr>
+<tr>
+<td>cls</td>
+<td>A</td>
+<td>WORK</td>
+<td>class</td>
+<td>BUILD, SPEC, VERIFY, EXTERNAL, SYNC</td>
+</tr>
+<tr>
+<td>risk</td>
+<td>A</td>
+<td>WORK</td>
+<td>risk kind; each has a factor in the rules</td>
+<td>for example normal, money, hard-to-test</td>
+</tr>
+<tr>
+<td>basis_unit, basis_count</td>
+<td>A</td>
+<td>WORK</td>
+<td>the counted unit and how many</td>
+<td>a unit with a rate; a number</td>
+</tr>
+<tr>
+<td>size</td>
+<td>A</td>
+<td>WORK</td>
+<td>lane size of a BUILD item</td>
+<td>S, M, L, XL</td>
+</tr>
+<tr>
+<td>spec_status</td>
+<td>A</td>
+<td>WORK</td>
+<td>is the spec complete enough to build?</td>
+<td>ready, partial, missing</td>
+</tr>
+<tr>
+<td>spec_kind</td>
+<td>A</td>
+<td>WORK</td>
+<td>how the spec is produced</td>
+<td>DRAFT, DECIDE, ASK, or a <code>+</code> combination</td>
+</tr>
+<tr>
+<td>decide_ids, ask_ids</td>
+<td>A</td>
+<td>WORK</td>
+<td>open points and outside questions, <code>;</code> separated; each paid once</td>
+<td>ids</td>
+</tr>
+<tr>
+<td>default_rule</td>
+<td>A</td>
+<td>WORK</td>
+<td>what is built while a point is open</td>
+<td>text</td>
+</tr>
+<tr>
+<td>external_party</td>
+<td>A</td>
+<td>WORK</td>
+<td>the outside party whose wait applies</td>
+<td>a key of the waits</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>A</td>
+<td>WORK</td>
+<td>P0 needed; P1 needed but a safe cut; P2 can follow</td>
+<td>P0, P1, P2</td>
+</tr>
+<tr>
+<td>depends_on</td>
+<td>A</td>
+<td>WORK</td>
+<td>true dependencies, <code>;</code> separated</td>
+<td>ids</td>
+</tr>
+<tr>
+<td>ready_info ... ready_output</td>
+<td>A</td>
+<td>WORK</td>
+<td>P5, six fields</td>
+<td>yes, no</td>
+</tr>
+<tr>
+<td>notes</td>
+<td>A</td>
+<td>WORK</td>
+<td>anything else</td>
+<td>text</td>
+</tr>
+<tr>
+<td>stage</td>
+<td>B</td>
+<td>PLAN</td>
+<td>stage in time</td>
+<td>your stage codes</td>
+</tr>
+<tr>
+<td>lane</td>
+<td>B</td>
+<td>PLAN</td>
+<td>agent lane of a BUILD item; items with the same lane run as one lane</td>
+<td>text</td>
+</tr>
+<tr>
+<td>flow</td>
+<td>B</td>
+<td>PLAN</td>
+<td>P3</td>
+<td>SERIAL, PARALLEL, SYNC</td>
+</tr>
+<tr>
+<td>parallel_with</td>
+<td>B</td>
+<td>PLAN</td>
+<td>items or stages sharing its calendar block</td>
+<td>ids</td>
+</tr>
+<tr>
+<td>why_serial</td>
+<td>B</td>
+<td>PLAN</td>
+<td>reason, required for SERIAL</td>
+<td>text</td>
+</tr>
+<tr>
+<td>check_mode, check_reason</td>
+<td>B</td>
+<td>PLAN</td>
+<td>P4</td>
+<td>ALONE or BATCH, with a reason</td>
+</tr>
+<tr>
+<td>doer</td>
+<td>C</td>
+<td>PLAN</td>
+<td>P2</td>
+<td>AGENT, PERSON+AGENT, PERSON, OUTSIDE</td>
+</tr>
+<tr>
+<td>person</td>
+<td>C</td>
+<td>PLAN</td>
+<td>who does the person's part</td>
+<td>a name, <code>a+b</code> (both), <code>any</code>, <code>outside</code></td>
+</tr>
+<tr>
+<td>responsible, accountable</td>
+<td>C</td>
+<td>PLAN</td>
+<td>R and A</td>
+<td>names or roles</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="appendix-b-templates">Appendix B. Templates</h2>
+<p>Work list header with one example row (CSV):</p>
+<pre><code class="language-text">id,item,requirement,input,output,solution,solution_status,discipline,cls,risk,basis_unit,basis_count,size,spec_status,spec_kind,decide_ids,ask_ids,default_rule,external_party,priority,depends_on,ready_info,ready_spec,ready_solution,ready_expect,ready_verify,ready_output,notes,stage,lane,flow,parallel_with,why_serial,check_mode,check_reason,doer,person,responsible,accountable
+T2,Balance adjustment service with an audit record,adjust a balance once per request and keep an audit record,frozen contract (T1),&quot;service, tests, migration note&quot;,new service behind the frozen contract,derivable,DEV,BUILD,money,endpoint,3,M,ready,,,,,,P0,T1,yes,yes,yes,yes,yes,yes,,S2,svc-balance,SERIAL,,needs the output of T1,ALONE,money,AGENT,lead,agent lane led by lead,lead
+</code></pre>
+<p>Minimal rules file (JSON; every parameter is value, optional low and high, and a source that starts with its kind):</p>
+<pre><code class="language-json">{
+  &quot;calendar&quot;: {&quot;start&quot;: &quot;2030-01-07&quot;, &quot;holidays&quot;: [{&quot;date&quot;: &quot;2030-01-01&quot;, &quot;name&quot;: &quot;new year&quot;}]},
+  &quot;people&quot;: {
+    &quot;lead&quot;: {
+      &quot;available_from&quot;: {&quot;value&quot;: &quot;2030-01-07&quot;, &quot;source&quot;: &quot;owner: stated&quot;},
+      &quot;non_project_share&quot;: {&quot;value&quot;: 0.2, &quot;low&quot;: 0.1, &quot;high&quot;: 0.3, &quot;source&quot;: &quot;judgement: other work&quot;},
+      &quot;max_parallel_lanes&quot;: {&quot;value&quot;: 3, &quot;source&quot;: &quot;judgement: work-in-progress limit&quot;}
+    }
+  },
+  &quot;weekly_sync_h&quot;: {&quot;value&quot;: 1.0, &quot;source&quot;: &quot;owner: one weekly sync&quot;},
+  &quot;method&quot;: {
+    &quot;hours_per_unit&quot;: {&quot;endpoint&quot;: {&quot;value&quot;: 6.0, &quot;low&quot;: 4.0, &quot;high&quot;: 10.0, &quot;source&quot;: &quot;judgement&quot;},
+                       &quot;contract item&quot;: {&quot;value&quot;: 2.0, &quot;source&quot;: &quot;judgement&quot;},
+                       &quot;cut-over&quot;: {&quot;value&quot;: 16.0, &quot;source&quot;: &quot;judgement&quot;}},
+    &quot;risk_factor&quot;: {&quot;normal&quot;: {&quot;value&quot;: 1.0, &quot;source&quot;: &quot;judgement&quot;}, &quot;money&quot;: {&quot;value&quot;: 1.3, &quot;source&quot;: &quot;judgement&quot;}},
+    &quot;ai_multiplier&quot;: {&quot;AGENT&quot;: {&quot;value&quot;: 0.3, &quot;source&quot;: &quot;judgement&quot;}, &quot;PERSON+AGENT&quot;: {&quot;value&quot;: 0.6, &quot;source&quot;: &quot;judgement&quot;},
+                      &quot;PERSON&quot;: {&quot;value&quot;: 1.0, &quot;source&quot;: &quot;judgement&quot;}, &quot;OUTSIDE&quot;: {&quot;value&quot;: 0.0, &quot;source&quot;: &quot;judgement&quot;}}
+  },
+  &quot;lane_model&quot;: {
+    &quot;lead_h_brief&quot;: {&quot;value&quot;: 0.3, &quot;source&quot;: &quot;judgement&quot;}, &quot;lead_h_questions&quot;: {&quot;value&quot;: 0.4, &quot;source&quot;: &quot;judgement&quot;},
+    &quot;lead_h_gate&quot;: {&quot;value&quot;: 0.5, &quot;source&quot;: &quot;judgement&quot;}, &quot;lead_h_merge&quot;: {&quot;value&quot;: 0.2, &quot;source&quot;: &quot;judgement&quot;},
+    &quot;size_factor&quot;: {&quot;value&quot;: {&quot;S&quot;: 0.6, &quot;M&quot;: 1.0, &quot;L&quot;: 1.5, &quot;XL&quot;: 2.0}, &quot;source&quot;: &quot;judgement&quot;},
+    &quot;money_lane_factor&quot;: {&quot;value&quot;: 1.7, &quot;source&quot;: &quot;judgement&quot;}, &quot;gate_first_pass&quot;: {&quot;value&quot;: 0.85, &quot;source&quot;: &quot;judgement&quot;},
+    &quot;gate_rework_h&quot;: {&quot;value&quot;: 0.75, &quot;source&quot;: &quot;judgement&quot;},
+    &quot;build_days&quot;: {&quot;value&quot;: {&quot;S&quot;: 0.5, &quot;M&quot;: 1.0, &quot;L&quot;: 2.0, &quot;XL&quot;: 3.0}, &quot;source&quot;: &quot;judgement&quot;},
+    &quot;build_days_factor&quot;: {&quot;value&quot;: 1.0, &quot;source&quot;: &quot;judgement&quot;}, &quot;money_build_factor&quot;: {&quot;value&quot;: 1.5, &quot;source&quot;: &quot;judgement&quot;},
+    &quot;batch_check_factor&quot;: {&quot;value&quot;: 1.5, &quot;source&quot;: &quot;judgement&quot;}
+  },
+  &quot;spec&quot;: {&quot;review_words_per_hour&quot;: {&quot;value&quot;: 1500, &quot;source&quot;: &quot;judgement&quot;}, &quot;words_per_unit&quot;: {&quot;contract item&quot;: 600},
+           &quot;decide_h_per_point&quot;: {&quot;value&quot;: 0.5, &quot;source&quot;: &quot;judgement&quot;}, &quot;ask_h_per_question&quot;: {&quot;value&quot;: 0.5, &quot;source&quot;: &quot;judgement&quot;},
+           &quot;ask_policy&quot;: &quot;default&quot;},
+  &quot;external_waits&quot;: {},
+  &quot;sync_hours&quot;: {},
+  &quot;finish_item&quot;: &quot;T3&quot;,
+  &quot;constraints&quot;: [{&quot;id&quot;: &quot;C1&quot;, &quot;label&quot;: &quot;live by the deadline&quot;, &quot;kind&quot;: &quot;HARD&quot;, &quot;date&quot;: &quot;2030-02-15&quot;, &quot;item&quot;: &quot;T3&quot;}],
+  &quot;capacity_check&quot;: {&quot;phases&quot;: [{&quot;name&quot;: &quot;build&quot;, &quot;from&quot;: &quot;2030-01-07&quot;, &quot;to&quot;: &quot;2030-02-15&quot;, &quot;stages&quot;: [&quot;S1&quot;, &quot;S2&quot;, &quot;S3&quot;]}]},
+  &quot;plans&quot;: {},
+  &quot;method_variants&quot;: {},
+  &quot;monte_carlo&quot;: {&quot;runs&quot;: 300, &quot;seed&quot;: 7}
+}
+</code></pre>
+<p>A plan is a named set of PLAN overrides: <code>{&quot;label&quot;, &quot;attribute&quot;, &quot;set&quot;: {&quot;people.x&quot;: {...}}, &quot;items&quot;: {&quot;T1&quot;: {&quot;person&quot;: &quot;any&quot;}}, &quot;cuts&quot;: []}</code>. A method variant is a named set of method parameters: <code>{&quot;label&quot;, &quot;set&quot;: {&quot;spec.review_words_per_hour&quot;: 750}}</code>.</p>
+<h2 id="appendix-c-review-checklist-common-model-errors">Appendix C. Review checklist: common model errors</h2>
+<p>Check each before you trust a result. Each one was found in a real model by an independent review.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Error</th>
+<th>How to see it</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Work counted twice: a gap paid by the item that closes it and again by the item that waits for it</td>
+<td>an item loses its agent discount for a point another item already pays</td>
+<td>add the dependency on the item that pays</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The same decision or question paid on every item that lists it</td>
+<td>a point id on two items, hours on both</td>
+<td>pay each id once, on its first item</td>
+</tr>
+<tr>
+<td>3</td>
+<td>A joint item held by a person who is not available yet</td>
+<td>a whole chain waits for one person's start date</td>
+<td>give the item to the available person; the other reviews inside their own work</td>
+</tr>
+<tr>
+<td>4</td>
+<td>A person held full time by an item that needs only attention</td>
+<td>the lead's day is full while agents build</td>
+<td>count lead hours per lane, not the lane's calendar days</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Work that could overlap placed in sequence</td>
+<td>a step sits between two stages and adds days</td>
+<td>make it a step inside the later item, or depend on the right item</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Two writers on the same file or schema at once</td>
+<td>two items edit one schema on the same days</td>
+<td>add the missing dependency</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Fixed events stretched by daily capacity</td>
+<td>a one-day window takes five days</td>
+<td>fixed events last their days; overtime allowed</td>
+</tr>
+<tr>
+<td>8</td>
+<td>A shared item stuck with the busiest person</td>
+<td>&quot;any&quot; items queue behind one person while another has free hours</td>
+<td>reassign unstarted shared items daily to the least backlog</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Effort beside a wait taken at once, ahead of small items that gate a chain</td>
+<td>a waiting item eats a person's days</td>
+<td>spread effort over the wait or the minimum duration</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Items that belong after go-live counted before it</td>
+<td>hyper-care counted against capacity before the date</td>
+<td>report need to go-live and after go-live apart</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Capacity reduced twice</td>
+<td>a share of time for steering agents plus lead hours per lane</td>
+<td>count steering in one place; trace the other</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Risk events larger than their source</td>
+<td>an event adds far more hours than its stated size</td>
+<td>size the event by its source, as added hours</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Ranges that all lean high, and a likely run read as the median</td>
+<td>the likely run is earlier than the Monte Carlo P50</td>
+<td>label the likely run as such; report P50 and P80</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Stored order fields that do not match the dependencies</td>
+<td>a wave or stage number that the graph contradicts</td>
+<td>recompute from the dependencies; let the check fail on a mismatch</td>
+</tr>
+<tr>
+<td>15</td>
+<td>A plan that changes the work</td>
+<td>a plan edits a size, unit or dependency</td>
+<td>plans change PLAN fields only; cuts are declared</td>
+</tr>
+<tr>
+<td>16</td>
+<td>A head-count change without its side effects</td>
+<td>an added person starts at full speed with every right</td>
+<td>state start, share, lane cap, onboarding, rights, sync time</td>
+</tr>
+<tr>
+<td>17</td>
+<td>A number tuned to meet a constraint</td>
+<td>a parameter moved with no new source</td>
+<td>restore it; change the plan instead and say so</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Dates on non-working days, or holidays left out</td>
+<td>a milestone on a weekend</td>
+<td>use a working-day calendar with holidays</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="appendix-d-report-to-the-owner">Appendix D. Report to the owner</h2>
+<p>One page, in this order:</p>
+<ol>
+<li>The verdict in one line, with its plan and method: for example &quot;base plan, Monte Carlo: P80 is 6 working days after the HARD date; chance of the date 20%&quot;.</li>
+<li>The binding constraint (usually one person's hours), with the human days needed against available.</li>
+<li>The matrix of plans by methods, and which attribute moves the result most.</li>
+<li>The constraint check, both readings.</li>
+<li>What was not verified, and which values are judgement.</li>
+<li>Decisions needed, each with a default and the date by which it is needed.</li>
+</ol>
+</article>
+</div>
+<script id="board-data" type="application/json">{"title":"Estimating and planning AI plus human delivery: the method","order":["e308","e309","e310","e311","e312","e313","e314","e315","e316","e1","e2","e3","e4","e5","e6","e7","e8","e9","e10","e11","e12","e13","e14","e15","e16","e17","e18","e19","e20","e24","e25","e26","e32","e33","e34","e35","e36","e37","e38","e39","e40","e41","e47","e48","e49","e50","e51","e52","e53","e54","e55","e56","e57","e58","e59","e60","e61","e62","e63","e64","e65","e66","e67","e68","e74","e75","e76","e77","e78","e79","e80","e81","e82","e83","e84","e85","e86","e87","e88","e89","e90","e91","e92","e93","e94","e95","e96","e97","e98","e99","e100","e101","e102","e103","e104","e105","e106","e107","e108","e109","e110","e116","e117","e118","e119","e120","e121","e122","e123","e124","e125","e126","e127","e128","e129","e130","e131","e132","e133","e134","e135","e136","e137","e138","e139","e140","e141","e142","e143","e144","e145","e146","e147","e153","e154","e155","e156","e157","e158","e159","e160","e161","e162","e163","e164","e165","e166","e167","e168","e169","e170","e176","e177","e178","e179","e180","e181","e182","e183","e184","e185","e186","e187","e188","e189","e190","e191","e192","e193","e194","e195","e196","e197","e198","e199","e200","e206","e207","e208","e209","e210","e211","e212","e213","e214","e215","e216","e217","e218","e219","e220","e221","e222","e223","e224","e225","e226","e227","e228","e229","e230","e231","e232","e233","e234","e235","e236","e237","e238","e239","e240","e241","e242","e243","e244","e245","e246","e247","e248","e249","e250","e251","e252","e253","e254","e255","e256","e257","e258","e259","e260","e261","e262","e263","e264","e265","e266","e267","e268","e269","e270","e271","e272","e273","e274","e275","e276","e277","e278","e279","e280","e281","e282","e283","e284","e290","e291","e292","e293","e294","e295","e296","e297","e298","e299","e300","e301","e302","e303","e304","e305","e306","e307","e317","e318","e319","e320","e321","e322","e323","e324","e325"],"elements":{"e1":{"page":"p1","size":"title","text":"The idea in one picture","type":"text","x":48,"y":308},"e10":{"color":"gray","h":180,"kind":"rounded","page":"p1","size":"body","text":"**PLAN**\na choice: how the work is divided and deployed\n\nwho, flow, lanes, check mode\n(sections 5 to 7)","type":"shape","w":300,"x":412,"y":528},"e100":{"from":"e93","fromSide":"right","page":null,"to":"e94","toSide":"left","type":"arrow"},"e101":{"page":"p1","size":"small","text":"**PARALLEL**: may run together. Different modules after the contract freeze; infra code beside feature code. While agents build, the lead coordinates, monitors, adjusts and plans the next wave.","type":"text","wrap":360,"x":2984,"y":1928},"e102":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"stage","type":"shape","w":90,"x":2504,"y":2138},"e103":{"color":"pink","h":70,"kind":"hexagon","page":"p1","size":"small","text":"SYNC","type":"shape","w":140,"x":2658,"y":2125},"e104":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"stage","type":"shape","w":90,"x":2862,"y":2138},"e105":{"from":"e102","fromSide":"right","page":"p1","to":"e103","toSide":"left","type":"arrow"},"e106":{"from":"e103","fromSide":"right","page":"p1","to":"e104","toSide":"left","type":"arrow"},"e107":{"page":"p1","size":"small","text":"**SYNC**: stop, discuss, agree, go on. Nobody starts the next stage until the gate passes.","type":"text","wrap":360,"x":2984,"y":2132},"e108":{"color":"gray","h":50,"kind":"rounded","page":"p1","size":"small","text":"Mark on every item: doer, what it depends on, and why it is serial if it is.","textAlign":"left","type":"shape","w":840,"x":2504,"y":2238},"e109":{"page":"p1","size":"title","text":"Layer 2: the plan (a choice): stages and rules","type":"text","x":3640,"y":1638},"e11":{"color":"gray","h":180,"kind":"rounded","page":"p1","size":"body","text":"**METHOD**\na choice: how a plan becomes numbers\n\nrules, sources, lenses\n(section 8)","type":"shape","w":300,"x":776,"y":528},"e110":{"page":"p1","size":"body","text":"A generic stage line with SYNC gates, which parts are checked alone or in a batch (P4), and the rules of working.","type":"text","wrap":1500,"x":3640,"y":1714},"e116":{"color":"orange","h":120,"kind":"rounded","page":"p1","size":"small","text":"**1. Decisions and contract freeze**\nowner and lead","type":"shape","w":200,"x":3640,"y":1838},"e117":{"color":"pink","h":80,"kind":"hexagon","page":"p1","size":"small","text":"SYNC: freeze","type":"shape","w":120,"x":3904,"y":1858},"e118":{"color":"blue","h":170,"kind":"rounded","page":"p1","size":"small","text":"**2. Skeleton**\ntables, services with stub endpoints matching the contract, events in shape, infra applied","type":"shape","w":250,"x":4088,"y":1813},"e119":{"color":"pink","h":80,"kind":"hexagon","page":"p1","size":"small","text":"SYNC: skeleton exit","type":"shape","w":120,"x":4402,"y":1858},"e12":{"page":"p1","size":"small","text":"**Across a row**: same plan, different method, different result","type":"text","wrap":380,"x":1148,"y":440},"e120":{"page":"p1","size":"small","text":"**PARALLEL: two tracks**","type":"text","x":4586,"y":1758},"e121":{"color":"orange","h":80,"kind":"rounded","page":"p1","size":"small","text":"**3a. Infra and data-flow tests** on the skeleton","type":"shape","w":290,"x":4586,"y":1788},"e122":{"color":"blue","h":100,"kind":"rounded","page":"p1","size":"small","text":"**3b. Detailed build in agent lanes**\ntests per case, in waves","type":"shape","w":290,"x":4586,"y":1892},"e123":{"color":"pink","h":80,"kind":"hexagon","page":"p1","size":"small","text":"SYNC: wave gate","type":"shape","w":140,"x":4940,"y":1858},"e124":{"color":"gray","h":100,"kind":"rounded","page":"p1","size":"small","text":"**4. End-to-end rounds and fix**\nlead with agent fix lanes","type":"shape","w":240,"x":3640,"y":2088},"e125":{"color":"pink","h":80,"kind":"hexagon","page":"p1","size":"small","text":"SYNC: round review","type":"shape","w":140,"x":3944,"y":2098},"e126":{"color":"gray","h":100,"kind":"rounded","page":"p1","size":"small","text":"**5. Rehearsals**\nmigration and cut-over, compare with the old system","type":"shape","w":240,"x":4148,"y":2088},"e127":{"color":"pink","h":80,"kind":"hexagon","page":"p1","size":"small","text":"SYNC: go / no-go","type":"shape","w":140,"x":4452,"y":2098},"e128":{"color":"gray","h":100,"kind":"rounded","page":"p1","size":"small","text":"**6. Cut-over and stabilisation**\npeople on duty, agents on fixes","type":"shape","w":300,"x":4656,"y":2088},"e129":{"from":"e116","fromSide":"right","page":"p1","to":"e117","toSide":"left","type":"arrow"},"e13":{"cols":{"c1":{"at":1,"w":110},"c2":{"at":2,"w":130},"c3":{"at":3,"w":130}},"page":"p1","rows":{"r1":{"at":1,"c1":"","c2":"Method 1","c3":"Method 2"},"r2":{"at":2,"c1":"Plan A","c2":"result A1","c3":"result A2"},"r3":{"at":3,"c1":"Plan B","c2":"result B1","c3":"result B2"},"r4":{"at":4,"c1":"Plan C","c2":"result C1","c3":"result C2"}},"size":"small","type":"table","x":1148,"y":523},"e130":{"from":"e117","fromSide":"right","page":"p1","to":"e118","toSide":"left","type":"arrow"},"e131":{"from":"e118","fromSide":"right","page":"p1","to":"e119","toSide":"left","type":"arrow"},"e132":{"from":"e119","fromSide":"right","page":null,"to":"e121","toSide":"left","type":"arrow"},"e133":{"from":"e119","fromSide":"right","page":null,"to":"e122","toSide":"left","type":"arrow"},"e134":{"from":"e121","fromSide":"right","page":null,"to":"e123","toSide":"left","type":"arrow"},"e135":{"from":"e122","fromSide":"right","page":null,"to":"e123","toSide":"left","type":"arrow"},"e136":{"bends":["v",140],"from":"e123","page":null,"to":"e124","type":"arrow"},"e137":{"from":"e124","fromSide":"right","page":null,"to":"e125","toSide":"left","type":"arrow"},"e138":{"from":"e125","fromSide":"right","page":null,"to":"e126","toSide":"left","type":"arrow"},"e139":{"from":"e126","fromSide":"right","page":null,"to":"e127","toSide":"left","type":"arrow"},"e14":{"page":"p1","size":"small","text":"**Down a column**: same work, different plan, different result","type":"text","wrap":380,"x":1148,"y":688},"e140":{"from":"e127","fromSide":"right","page":null,"to":"e128","toSide":"left","type":"arrow"},"e141":{"page":"p1","size":"small","text":"While 3b runs, the lead coordinates, monitors, adjusts and plans the next wave. Each wave ends at a wave gate.","type":"text","wrap":1500,"x":3640,"y":2218},"e142":{"page":"p1","size":"body","text":"**Check mode (P4): ALONE or BATCH, examples**","type":"text","x":3640,"y":2266},"e143":{"cols":{"c1":{"at":1,"w":300},"c2":{"at":2,"w":300}},"page":"p1","rows":{"r1":{"at":1,"c1":"ALONE: build and check one at a time","c2":"BATCH: build in one go, check together"},"r2":{"at":2,"c1":"money or balance logic","c2":"CRUD admin screens"},"r3":{"at":3,"c1":"API contract","c2":"stub endpoints"},"r4":{"at":4,"c1":"data migration","c2":"infra code for a second environment"},"r5":{"at":5,"c1":"cut-over steps","c2":"report and export screens"},"r6":{"at":6,"c1":"security and access","c2":"text and label changes"}},"size":"small","type":"table","x":3640,"y":2298},"e144":{"page":"p1","size":"body","text":"**Rules of working**","type":"text","x":4320,"y":2266},"e145":{"cols":{"c1":{"at":1,"w":200},"c2":{"at":2,"w":620}},"page":"p1","rows":{"r1":{"at":1,"c1":"Rule","c2":"Detail"},"r2":{"at":2,"c1":"Never in parallel","c2":"same file or schema; production changes; two lanes on one contract"},"r3":{"at":3,"c1":"Always may","c2":"different modules after the freeze; infra code beside feature code; spec drafts"},"r4":{"at":4,"c1":"Stop and sync when","c2":"a contract changes; a test breaks an assumption; a lane is blocked"},"r5":{"at":5,"c1":"Agent lane decides","c2":"how to build inside its brief"},"r6":{"at":6,"c1":"Lead decides","c2":"lane split, wave order, gate and merge"},"r7":{"at":7,"c1":"Owner decides","c2":"scope, contract changes, go / no-go"}},"size":"small","type":"table","x":4320,"y":2298},"e146":{"page":"p1","size":"title","text":"Layer 3: the method (a choice)","type":"text","x":1844,"y":2878},"e147":{"page":"p1","size":"body","text":"A rules file, kept apart from the work list, turns a plan into numbers. Every number in it names its source.","type":"text","wrap":1500,"x":1844,"y":2954},"e15":{"from":"e9","fromSide":"right","page":"p1","to":"e10","toSide":"left","type":"arrow"},"e153":{"page":"p1","size":"body","text":"**Every number has a source kind**","type":"text","x":1844,"y":3010},"e154":{"color":"gray","h":90,"kind":"rounded","page":"p1","size":"small","text":"**Measured**\ne.g. gate first-pass rate","type":"shape","w":220,"x":1844,"y":3042},"e155":{"color":"gray","h":90,"kind":"rounded","page":"p1","size":"small","text":"**Stated by the owner**\ne.g. build window length","type":"shape","w":220,"x":2084,"y":3042},"e156":{"color":"gray","h":90,"kind":"rounded","page":"p1","size":"small","text":"**Judgement**\ne.g. share of time on other work","type":"shape","w":220,"x":2324,"y":3042},"e157":{"page":"p1","size":"small","text":"Record each parameter: name, value, unit, source kind.","type":"text","x":1844,"y":3152},"e158":{"page":"p1","size":"body","text":"**Lane-and-wave model**","type":"text","x":1844,"y":3194},"e159":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"body","text":"**Person time = lead hours per lane + own items + sync points**","type":"shape","w":700,"x":1844,"y":3226},"e16":{"from":"e10","fromSide":"right","page":"p1","to":"e11","toSide":"left","type":"arrow"},"e160":{"color":"orange","h":100,"kind":"rounded","page":"p1","size":"small","text":"**Lead hours per lane**\nbrief, questions, gate, merge (parameters)","type":"shape","w":220,"x":1844,"y":3302},"e161":{"color":"blue","h":100,"kind":"rounded","page":"p1","size":"small","text":"**Agent build**\ncalendar time, not the person's time","type":"shape","w":220,"x":2084,"y":3302},"e162":{"color":"purple","h":100,"kind":"rounded","page":"p1","size":"small","text":"**Outside wait**\ncalendar time, not effort","type":"shape","w":220,"x":2324,"y":3302},"e163":{"color":"gray","h":60,"kind":"rounded","page":"p1","size":"body","text":"**The binding constraint is usually a person's hours, not the agents' speed.**","type":"shape","w":700,"x":1844,"y":3426},"e164":{"page":"p1","size":"body","text":"**Lenses on the same plan**","type":"text","x":2604,"y":3010},"e165":{"cols":{"c1":{"at":1,"w":210},"c2":{"at":2,"w":330},"c3":{"at":3,"w":200}},"page":"p1","rows":{"r1":{"at":1,"c1":"Lens","c2":"What it gives","c3":"Use"},"r2":{"at":2,"c1":"Person-day formula","c2":"items summed as one person","c3":"comparison only"},"r3":{"at":3,"c1":"Lane-and-wave schedule","c2":"likely run, day by day","c3":"main plan"},"r4":{"at":4,"c1":"Monte Carlo","c2":"P50, P80, chance of the date","c3":"commitment"},"r5":{"at":5,"c1":"Capacity table by hand","c2":"need against available, per person per stage","c3":"cross-check"}},"size":"small","type":"table","x":2604,"y":3042},"e166":{"color":"gray","h":130,"kind":"rounded","page":"p1","size":"small","text":"**Evidence note**\n- Agent build is fast when the spec is transparent.\n- The long tail is environment, end-to-end test and fix.\n- Measure your own first lanes; do not trust outside averages.","textAlign":"left","type":"shape","w":740,"x":2604,"y":3250},"e167":{"page":"p1","size":"small","text":"**Parameter record (example layout)**","type":"text","x":2604,"y":3404},"e168":{"cols":{"c1":{"at":1,"w":260},"c2":{"at":2,"w":140},"c3":{"at":3,"w":100},"c4":{"at":4,"w":240}},"page":"p1","rows":{"r1":{"at":1,"c1":"Parameter","c2":"Value","c3":"Unit","c4":"Source kind"},"r2":{"at":2,"c1":"lead hours per lane, gate","c2":"set yours","c3":"hours","c4":"measured"},"r3":{"at":3,"c1":"build window","c2":"set yours","c3":"weeks","c4":"stated by the owner"},"r4":{"at":4,"c1":"time on other work","c2":"set yours","c3":"share","c4":"judgement"}},"size":"small","type":"table","x":2604,"y":3434},"e169":{"page":"p1","size":"title","text":"Judging the result, and the loop","type":"text","x":3640,"y":2878},"e17":{"from":"e11","fromSide":"right","page":"p1","to":"e13","toSide":"left","type":"arrow"},"e170":{"page":"p1","size":"body","text":"Check a result before you trust it, look for the usual model errors, then keep the numbers honest with a short loop.","type":"text","wrap":1500,"x":3640,"y":2954},"e176":{"page":"p1","size":"body","text":"**Judge before you trust**","type":"text","x":3640,"y":3010},"e177":{"color":"gray","h":52,"kind":"rounded","page":"p1","size":"small","text":"**Backward schedule**: latest date per stage, counted back from the deadline","textAlign":"left","type":"shape","w":700,"x":3640,"y":3042},"e178":{"color":"gray","h":52,"kind":"rounded","page":"p1","size":"small","text":"**Capacity table against scheduler**: agree within about a week, else find out why","textAlign":"left","type":"shape","w":700,"x":3640,"y":3106},"e179":{"color":"gray","h":52,"kind":"rounded","page":"p1","size":"small","text":"**Sensitivity grid** on the judgement values","textAlign":"left","type":"shape","w":700,"x":3640,"y":3170},"e18":{"from":[1258,510],"page":"p1","to":[1518,510],"type":"arrow"},"e180":{"color":"gray","h":52,"kind":"rounded","page":"p1","size":"small","text":"**Independent review** before any result is trusted","textAlign":"left","type":"shape","w":700,"x":3640,"y":3234},"e181":{"color":"gray","h":52,"kind":"rounded","page":"p1","size":"body","text":"**Never tune a number to get a nicer answer.**","type":"shape","w":700,"x":3640,"y":3374},"e182":{"page":"p1","size":"body","text":"**Common model errors: check each**","type":"text","x":3640,"y":3454},"e183":{"color":"gray","h":236,"kind":"rounded","page":"p1","size":"small","text":"- Work counted twice\n- A person held at full time by an item that needs only attention\n- Work that could overlap placed in sequence\n- Items that belong after go-live placed before it\n- Capacity reduced twice\n- A shared item stuck with the busiest person\n- Risk events larger than their source\n- Ranges that all lean high","textAlign":"left","type":"shape","w":700,"x":3640,"y":3486},"e184":{"page":"p1","size":"body","text":"**The loop**","type":"text","x":4400,"y":3010},"e185":{"color":"gray","h":90,"kind":"rounded","page":"p1","size":"small","text":"**Edit work or plan**\nwork list, plan marks, rules file","type":"shape","w":300,"x":4400,"y":3042},"e186":{"color":"gray","h":90,"kind":"rounded","page":"p1","size":"small","text":"**One command rebuilds**\nevery figure, same inputs give the same output","type":"shape","w":300,"x":4780,"y":3042},"e187":{"color":"gray","h":90,"kind":"rounded","page":"p1","size":"small","text":"**Read the matrix**\nplan by method, binding constraint","type":"shape","w":300,"x":4780,"y":3212},"e188":{"color":"gray","h":90,"kind":"rounded","page":"p1","size":"small","text":"**After two weeks of real lanes**\nmeasured values replace judgement","type":"shape","w":300,"x":4400,"y":3212},"e189":{"from":"e185","fromSide":"right","page":"p1","to":"e186","toSide":"left","type":"arrow"},"e19":{"from":[1538,558],"page":"p1","to":[1538,668],"type":"arrow"},"e190":{"from":"e186","fromSide":"bottom","page":"p1","to":"e187","toSide":"top","type":"arrow"},"e191":{"from":"e187","fromSide":"left","page":"p1","to":"e188","toSide":"right","type":"arrow"},"e192":{"from":"e188","fromSide":"top","page":"p1","to":"e185","toSide":"bottom","type":"arrow"},"e193":{"page":"p1","size":"body","text":"**How to start on your project**","type":"text","x":4400,"y":3354},"e194":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"1. List the work with the P1 fields; tag each item with its lane","textAlign":"left","type":"shape","w":740,"x":4400,"y":3386},"e195":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"2. Mark who does each item, and the flow","textAlign":"left","type":"shape","w":740,"x":4400,"y":3440},"e196":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"3. Mark check mode and readiness score","textAlign":"left","type":"shape","w":740,"x":4400,"y":3494},"e197":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"4. Pick a method; record every parameter with its source","textAlign":"left","type":"shape","w":740,"x":4400,"y":3548},"e198":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"5. Build, cross-check, review, then decide","textAlign":"left","type":"shape","w":740,"x":4400,"y":3602},"e199":{"page":"p1","size":"title","text":"Lifecycle lanes","type":"text","x":48,"y":2878},"e2":{"page":"p1","size":"body","text":"The work is fixed. The estimate moves with two choices: how the work is planned, and how the plan is turned into numbers.","type":"text","wrap":1500,"x":48,"y":384},"e20":{"color":"gray","h":70,"kind":"rounded","page":"p1","size":"large","text":"**Never quote a number without its plan and its method.**","type":"shape","w":1080,"x":48,"y":1028},"e200":{"page":"p1","size":"body","text":"Eight lanes from spec to operation, by stage. INFRA starts with the skeleton; DEV and TEST content run in parallel; SYNC gates cut across all lanes.","type":"text","wrap":1500,"x":48,"y":2954},"e206":{"page":"p1","size":"small","text":"**Lane: needs, hands on**","type":"text","x":48,"y":3038},"e207":{"page":"p1","size":"small","text":"**Typical mix: adjust to your context (P4)**","type":"text","wrap":340,"x":314,"y":3038},"e208":{"page":"p1","size":"small","text":"**1. Decide, freeze**","type":"text","wrap":118,"x":676,"y":3038},"e209":{"page":"p1","size":"small","text":"**2. Skeleton**","type":"text","wrap":118,"x":806,"y":3038},"e210":{"page":"p1","size":"small","text":"**3. Build in waves**","type":"text","wrap":188,"x":936,"y":3038},"e211":{"page":"p1","size":"small","text":"**4. End-to-end**","type":"text","wrap":128,"x":1136,"y":3038},"e212":{"page":"p1","size":"small","text":"**5. Rehearsals**","type":"text","wrap":128,"x":1276,"y":3038},"e213":{"page":"p1","size":"small","text":"**6. Cut-over**","type":"text","wrap":128,"x":1416,"y":3038},"e214":{"color":"pink","h":590,"kind":"rect","page":"p1","size":"body","text":"","type":"shape","w":8,"x":794,"y":3078},"e215":{"color":"pink","h":590,"kind":"rect","page":"p1","size":"body","text":"","type":"shape","w":8,"x":924,"y":3078},"e216":{"color":"pink","h":590,"kind":"rect","page":"p1","size":"body","text":"","type":"shape","w":8,"x":1124,"y":3078},"e217":{"color":"pink","h":590,"kind":"rect","page":"p1","size":"body","text":"","type":"shape","w":8,"x":1264,"y":3078},"e218":{"color":"pink","h":590,"kind":"rect","page":"p1","size":"body","text":"","type":"shape","w":8,"x":1404,"y":3078},"e219":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**SPEC**\nneeds: business need\nhands on: rules per workflow","textAlign":"left","type":"shape","w":250,"x":48,"y":3082},"e220":{"page":"p1","size":"small","text":"Agent drafts from existing material. Person decides and reviews.","type":"text","wrap":340,"x":314,"y":3090},"e221":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"what, in/out, rules","type":"shape","w":110,"x":678,"y":3086},"e222":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**DESIGN**\nneeds: standard rules\nhands on: contracts, model","textAlign":"left","type":"shape","w":250,"x":48,"y":3154},"e223":{"page":"p1","size":"small","text":"Agent drafts from existing material. Person decides and reviews.","type":"text","wrap":340,"x":314,"y":3162},"e224":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"overall design, contracts","type":"shape","w":110,"x":678,"y":3158},"e225":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"detail per service","type":"shape","w":110,"x":808,"y":3158},"e226":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"detail ahead of wave","type":"shape","w":180,"x":938,"y":3158},"e227":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**DEV**\nneeds: contracts, detail\nhands on: merged code","textAlign":"left","type":"shape","w":250,"x":48,"y":3226},"e228":{"page":"p1","size":"small","text":"Agent builds. Person gates and merges.","type":"text","wrap":340,"x":314,"y":3234},"e229":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"stubs to contract","type":"shape","w":110,"x":808,"y":3230},"e230":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"feature code in lanes","type":"shape","w":180,"x":938,"y":3230},"e231":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"fixes","type":"shape","w":120,"x":1138,"y":3230},"e232":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**INFRA**\nneeds: architecture\nhands on: dev, test, prod env","textAlign":"left","type":"shape","w":250,"x":48,"y":3298},"e233":{"page":"p1","size":"small","text":"Agent writes the code. Person applies and owns production access.","type":"text","wrap":340,"x":314,"y":3306},"e234":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"dev and test env applied","type":"shape","w":110,"x":808,"y":3302},"e235":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"data-flow tests","type":"shape","w":180,"x":938,"y":3302},"e236":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"production env","type":"shape","w":120,"x":1278,"y":3302},"e237":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"production apply","type":"shape","w":120,"x":1418,"y":3302},"e238":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**TEST**\nneeds: rules, contracts\nhands on: signed report","textAlign":"left","type":"shape","w":250,"x":48,"y":3370},"e239":{"page":"p1","size":"small","text":"Agent writes cases and runs them. Person triages and signs the report.","type":"text","wrap":340,"x":314,"y":3378},"e24":{"page":"p1","size":"body","text":"**Sections**\n2. Three aspects of every work item\n3. Foundation principles\n4. Layer 1: the work\n5. Layer 2: who and flow\n6. Layer 2: stages and rules\n7. Lifecycle lanes\n8. Layer 3: the method\n9. Judging and the loop","type":"text","wrap":380,"x":1148,"y":778},"e240":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"test plan","type":"shape","w":110,"x":678,"y":3374},"e241":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"cases, fixtures, recordings","type":"shape","w":180,"x":938,"y":3374},"e242":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"runs, report","type":"shape","w":120,"x":1138,"y":3374},"e243":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"comparison runs","type":"shape","w":120,"x":1278,"y":3374},"e244":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**MIGRATION**\nneeds: data model, test env\nhands on: reconciled data","textAlign":"left","type":"shape","w":250,"x":48,"y":3442},"e245":{"page":"p1","size":"small","text":"Agent writes mapping and checks. Person runs rehearsals on real data, reconciles.","type":"text","wrap":340,"x":314,"y":3450},"e246":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"mapping, checks","type":"shape","w":180,"x":938,"y":3446},"e247":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"rehearsal, reconcile","type":"shape","w":120,"x":1278,"y":3446},"e248":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"final load","type":"shape","w":120,"x":1418,"y":3446},"e249":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**RELEASE**\nneeds: rehearsal results\nhands on: live system","textAlign":"left","type":"shape","w":250,"x":48,"y":3514},"e25":{"page":"p1","size":"title","text":"Foundation principles","type":"text","x":3640,"y":308},"e250":{"page":"p1","size":"small","text":"Person decides and executes. Agent prepares runbook and checks.","type":"text","wrap":340,"x":314,"y":3522},"e251":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"cut-over rehearsal","type":"shape","w":120,"x":1278,"y":3518},"e252":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"go/no-go, cut-over, rollback","type":"shape","w":120,"x":1418,"y":3518},"e253":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**OPERATE**\nneeds: live system\nhands on: stable service","textAlign":"left","type":"shape","w":250,"x":48,"y":3586},"e254":{"page":"p1","size":"small","text":"Person on call. Agent prepares dashboards, alerts, runbooks.","type":"text","wrap":340,"x":314,"y":3594},"e255":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"dashboards, alerts","type":"shape","w":120,"x":1138,"y":3590},"e256":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"runbooks","type":"shape","w":120,"x":1278,"y":3590},"e257":{"color":"gray","h":56,"kind":"rounded","page":"p1","size":"small","text":"monitor, early-life support","type":"shape","w":120,"x":1418,"y":3590},"e258":{"page":"p1","size":"small","text":"**Hand-offs**","type":"text","x":48,"y":3684},"e259":{"color":"gray","h":48,"kind":"rounded","page":"p1","size":"small","text":"SPEC","type":"shape","w":150,"x":48,"y":3714},"e26":{"page":"p1","size":"body","text":"Five principles carry the method. P1 to P4 stand on P5: nothing works without transparency.","type":"text","wrap":1500,"x":3640,"y":384},"e260":{"color":"gray","h":48,"kind":"rounded","page":"p1","size":"small","text":"DESIGN","type":"shape","w":150,"x":262,"y":3714},"e261":{"from":"e259","fromSide":"right","page":"p1","to":"e260","toSide":"left","type":"arrow"},"e262":{"color":"gray","h":48,"kind":"rounded","page":"p1","size":"small","text":"DEV and TEST content","type":"shape","w":150,"x":476,"y":3714},"e263":{"from":"e260","fromSide":"right","page":"p1","to":"e262","toSide":"left","type":"arrow"},"e264":{"color":"gray","h":48,"kind":"rounded","page":"p1","size":"small","text":"TEST runs","type":"shape","w":150,"x":690,"y":3714},"e265":{"from":"e262","fromSide":"right","page":"p1","to":"e264","toSide":"left","type":"arrow"},"e266":{"color":"gray","h":48,"kind":"rounded","page":"p1","size":"small","text":"MIGRATION","type":"shape","w":150,"x":904,"y":3714},"e267":{"from":"e264","fromSide":"right","page":"p1","to":"e266","toSide":"left","type":"arrow"},"e268":{"color":"gray","h":48,"kind":"rounded","page":"p1","size":"small","text":"RELEASE","type":"shape","w":150,"x":1118,"y":3714},"e269":{"from":"e266","fromSide":"right","page":"p1","to":"e268","toSide":"left","type":"arrow"},"e270":{"color":"gray","h":48,"kind":"rounded","page":"p1","size":"small","text":"OPERATE","type":"shape","w":150,"x":1332,"y":3714},"e271":{"from":"e268","fromSide":"right","page":"p1","to":"e270","toSide":"left","type":"arrow"},"e272":{"page":"p1","size":"large","text":"**feasibility = compare( method( plan( work ) ), constraints )**","type":"text","x":48,"y":466},"e273":{"color":"gray","h":170,"hollow":true,"kind":"parallelogram","page":"p1","size":"small","stroke":"ink","text":"**CONSTRAINTS**: the yardstick, not a layer\ndeadline, milestones, fixed outside dates, holidays\n**HARD** cannot move. **WISH** a target. **EXTERNAL** set by someone else.","type":"shape","w":480,"x":48,"y":784},"e274":{"page":"p1","size":"small","text":"Constraints do not change the work and never tune a parameter. The result is judged against them.","type":"text","wrap":480,"x":48,"y":972},"e275":{"page":"p1","size":"small","text":"**Comparison per milestone (example layout)**","type":"text","x":608,"y":752},"e276":{"cols":{"c1":{"at":1,"w":110},"c2":{"at":2,"w":120},"c3":{"at":3,"w":80},"c4":{"at":4,"w":90},"c5":{"at":5,"w":120}},"page":"p1","rows":{"r1":{"at":1,"c1":"Milestone","c2":"Date reached","c3":"Margin","c4":"Probability","c5":"Status"},"r2":{"at":2,"c1":"milestone 1","c2":"date","c3":"+ days","c4":"p","c5":"MET"},"r3":{"at":3,"c1":"milestone 2","c2":"date","c3":"0 days","c4":"p","c5":"AT RISK"},"r4":{"at":4,"c1":"milestone 3","c2":"date","c3":"- days","c4":"p","c5":"MISSED"}},"size":"small","type":"table","x":608,"y":784},"e277":{"page":"p1","size":"small","text":"**Capacity form**: human days the plan needs before the date, per person, against the human days the calendar gives that person.","type":"text","wrap":520,"x":608,"y":938},"e278":{"from":"e11","fromSide":"bottom","page":"p1","to":"e276","toSide":"top","type":"arrow"},"e279":{"from":"e273","fromSide":"right","page":"p1","to":"e276","toSide":"left","type":"arrow"},"e280":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**Compare against every constraint**, hard ones first. Then the reverse: with this plan and these people, how much of the work fits before the date, by priority.","textAlign":"left","type":"shape","w":700,"x":3640,"y":3298},"e281":{"color":"gray","h":50,"kind":"rounded","page":"p1","size":"small","text":"**Head count is one parameter of the plan, not of the work.**","textAlign":"left","type":"shape","w":570,"x":1844,"y":2314},"e282":{"color":"gray","h":76,"kind":"rounded","page":"p1","size":"small","text":"Adding a person also changes: start date, share of time, lanes they can lead, onboarding time, which work they may take, rights they need (infra apply, production access, outside contacts), and sync time for everyone. **It helps only when the binding constraint is work that person can take.**","textAlign":"left","type":"shape","w":1500,"x":1844,"y":2378},"e283":{"page":"p1","size":"title","text":"Three aspects of every work item","type":"text","x":1844,"y":420},"e284":{"page":"p1","size":"body","text":"Look at each work item three ways before the detail sections. Where all three meet, you get one executable assignment, and that is what the estimate counts.","type":"text","wrap":1500,"x":1844,"y":496},"e290":{"color":"gray","h":36,"hollow":true,"kind":"ellipse","page":"p1","size":"small","stroke":"#a16207","text":"A. Nature","type":"shape","w":120,"x":2968,"y":308},"e291":{"color":"gray","h":36,"hollow":true,"kind":"ellipse","page":"p1","size":"small","stroke":"#0e7490","text":"B. Execution","type":"shape","w":120,"x":3096,"y":308},"e292":{"color":"gray","h":36,"hollow":true,"kind":"ellipse","page":"p1","size":"small","stroke":"#9f1239","text":"C. Resources","type":"shape","w":120,"x":3224,"y":308},"e293":{"color":"gray","h":400,"hollow":true,"kind":"ellipse","page":"p1","size":"body","stroke":"#a16207","text":"","type":"shape","w":400,"x":1874,"y":580},"e294":{"color":"gray","h":400,"hollow":true,"kind":"ellipse","page":"p1","size":"body","stroke":"#0e7490","text":"","type":"shape","w":400,"x":2134,"y":580},"e295":{"color":"gray","h":400,"hollow":true,"kind":"ellipse","page":"p1","size":"body","stroke":"#9f1239","text":"","type":"shape","w":400,"x":2004,"y":805},"e296":{"page":"p1","size":"small","text":"**A. NATURE**: what kind of work\nlane, class, risk, size, requirement, input, output, solution, readiness","type":"text","wrap":210,"x":1910,"y":666},"e297":{"page":"p1","size":"small","text":"**B. EXECUTION**: hand-over and plan\nstage, wave, serial / parallel / sync, dependencies, check alone or in a batch, sync points, hand-offs","type":"text","wrap":220,"x":2296,"y":666},"e298":{"page":"p1","size":"small","text":"**C. RESOURCES**: who\nagent, person with agent, person, outside party; R and A; each person's capacity; lanes a lead runs at once","type":"text","wrap":216,"x":2096,"y":1052},"e299":{"page":"p1","size":"small","text":"**A∩B**\norder the kind demands","type":"text","wrap":84,"x":2162,"y":660},"e3":{"color":"orange","h":36,"kind":"rounded","page":"p1","size":"small","text":"People","type":"shape","w":120,"x":110,"y":120},"e300":{"page":"p1","size":"small","text":"**A∩C**\nAI and human mix","type":"text","wrap":100,"x":2040,"y":890},"e301":{"page":"p1","size":"small","text":"**B∩C**\ncapacity against schedule","type":"text","wrap":100,"x":2276,"y":890},"e302":{"page":"p1","size":"small","text":"**A∩B∩C**\none assignment","type":"text","wrap":96,"x":2158,"y":812},"e303":{"page":"p1","size":"small","text":"**Centre**: this work, in this order, by this doer. The estimate is computed here; change any one circle and it changes.","type":"text","wrap":740,"x":1844,"y":1220},"e304":{"page":"p1","size":"body","text":"**The same model as a table**","type":"text","x":2634,"y":552},"e305":{"cols":{"c1":{"at":1,"w":110},"c2":{"at":2,"w":210},"c3":{"at":3,"w":220},"c4":{"at":4,"w":170}},"page":"p1","rows":{"r1":{"at":1,"c1":"Aspect","c2":"Question it answers","c3":"What you record","c4":"Table that shows it"},"r2":{"at":2,"c1":"A. Nature","c2":"what kind of work is it?","c3":"lane, class, risk, size, P1","c4":"work list"},"r3":{"at":3,"c1":"B. Execution","c2":"in what order, how?","c3":"stage, wave, flow, check mode","c4":"stage diagram"},"r4":{"at":4,"c1":"C. Resources","c2":"who does it?","c3":"doer, R and A, capacity","c4":"RACI, capacity"},"r5":{"at":5,"c1":"A∩B","c2":"what order does it need?","c3":"serial, parallel, alone","c4":"lane by stage"},"r6":{"at":6,"c1":"A∩C","c2":"what mix fits the kind?","c3":"agent and person per lane","c4":"lane by doer"},"r7":{"at":7,"c1":"B∩C","c2":"do the hours fit the plan?","c3":"days needed vs available","c4":"stage by person"},"r8":{"at":8,"c1":"A∩B∩C","c2":"who does what, when?","c3":"one assignment per item","c4":"estimate (method)"}},"size":"small","type":"table","x":2634,"y":584},"e306":{"color":"gray","h":150,"kind":"rounded","page":"p1","size":"small","text":"**A∩B**: what the kind of work demands of the order: what is on the serial chain, what runs in parallel, what is checked alone.\n**A∩C**: the AI and human mix by kind of work.\n**B∩C**: whose hours bind in which stage, what waits for a person.","textAlign":"left","type":"shape","w":710,"x":2634,"y":890},"e307":{"page":"p1","size":"body","text":"A is the WORK layer. B and C are the PLAN layer. The METHOD layer turns the centre into numbers. See section 1, The idea in one picture.","type":"text","wrap":1500,"x":1844,"y":1280},"e308":{"h":1130,"page":"p1","text":"1. The idea","type":"container","w":1596,"x":0,"y":260},"e309":{"h":1130,"page":"p1","text":"2. Three aspects of every work item","type":"container","w":1596,"x":1796,"y":260},"e310":{"h":1130,"page":"p1","text":"3. Foundation principles","type":"container","w":1596,"x":3592,"y":260},"e311":{"h":1040,"page":"p1","text":"4. Layer 1: the work","type":"container","w":1596,"x":0,"y":1590},"e312":{"h":1040,"page":"p1","text":"5. Layer 2: who and flow","type":"container","w":1596,"x":1796,"y":1590},"e313":{"h":1040,"page":"p1","text":"6. Layer 2: stages and rules","type":"container","w":1596,"x":3592,"y":1590},"e314":{"h":1020,"page":"p1","text":"7. Lifecycle lanes","type":"container","w":1596,"x":0,"y":2830},"e315":{"h":1020,"page":"p1","text":"8. Layer 3: the method","type":"container","w":1596,"x":1796,"y":2830},"e316":{"h":1020,"page":"p1","text":"9. Judging the result and the loop","type":"container","w":1596,"x":3592,"y":2830},"e317":{"page":"p1","size":"title","text":"Estimating and planning AI plus human delivery: the method","type":"text","x":0,"y":0},"e318":{"page":"p1","size":"body","text":"Read sections 1 to 9, left to right, top to bottom.","type":"text","x":0,"y":76},"e319":{"page":"p1","size":"small","text":"**Colour key**","type":"text","x":0,"y":128},"e32":{"color":"green","h":280,"kind":"rounded","page":"p1","size":"body","text":"**P1. Clear work first**\nWhat must be done: requirement, input, output, solution. The solution exists already, or is easy to get once the agent starts.\n\nApplied in section 4","textAlign":"left","type":"shape","w":345,"x":3640,"y":448},"e320":{"from":"e308","fromSide":"right","page":"p1","to":"e309","toSide":"left","type":"arrow"},"e321":{"from":"e309","fromSide":"right","page":"p1","to":"e310","toSide":"left","type":"arrow"},"e322":{"from":"e311","fromSide":"right","page":"p1","to":"e312","toSide":"left","type":"arrow"},"e323":{"from":"e312","fromSide":"right","page":"p1","to":"e313","toSide":"left","type":"arrow"},"e324":{"from":"e314","fromSide":"right","page":"p1","to":"e315","toSide":"left","type":"arrow"},"e325":{"from":"e315","fromSide":"right","page":"p1","to":"e316","toSide":"left","type":"arrow"},"e33":{"color":"green","h":280,"kind":"rounded","page":"p1","size":"body","text":"**P2. Clear doer**\nWho does it: a person, an agent, or a person with an agent.\n\nApplied in section 5","textAlign":"left","type":"shape","w":345,"x":4009,"y":448},"e34":{"color":"green","h":280,"kind":"rounded","page":"p1","size":"body","text":"**P3. Clear order**\nWhat can run in parallel, what depends on something, what must run in sequence.\n\nApplied in sections 5 and 6","textAlign":"left","type":"shape","w":345,"x":4378,"y":448},"e35":{"color":"green","h":280,"kind":"rounded","page":"p1","size":"body","text":"**P4. Plan to the context**\nCore parts: built and checked alone. The rest: built in one go, checked together. The line moves as agents get more capable.\n\nApplied in section 6","textAlign":"left","type":"shape","w":345,"x":4747,"y":448},"e36":{"color":"green","h":110,"kind":"rounded","page":"p1","size":"body","text":"**P5. Success rests on transparency**\nInformation, spec, solution, expectation, verification method, output: all explicit.  Applied in every section.","type":"shape","w":1452,"x":3640,"y":752},"e37":{"page":"p1","size":"body","text":"**P5 readiness checklist: before work starts, each item has these six. Score 0 to 6 per item (section 4).**","type":"text","x":3640,"y":900},"e38":{"cols":{"c1":{"at":1,"w":242},"c2":{"at":2,"w":242},"c3":{"at":3,"w":242},"c4":{"at":4,"w":242},"c5":{"at":5,"w":242},"c6":{"at":6,"w":242}},"page":"p1","rows":{"r1":{"at":1,"c1":"1. Information","c2":"2. Spec","c3":"3. Solution","c4":"4. Expectation","c5":"5. Verification method","c6":"6. Output"},"r2":{"at":2,"c1":"facts and context named","c2":"written and reviewed","c3":"exists or derivable","c4":"done looks agreed","c5":"check named, can run","c6":"file or record named"}},"size":"small","type":"table","x":3640,"y":936},"e39":{"page":"p1","size":"small","text":"Go to sections: 4. Layer 1: the work   5. Layer 2: who and flow   6. Layer 2: stages and rules   7. Lifecycle lanes   8. Layer 3: the method","type":"text","wrap":1500,"x":3640,"y":1048},"e4":{"color":"blue","h":36,"kind":"rounded","page":"p1","size":"small","text":"Agent lanes","type":"shape","w":120,"x":238,"y":120},"e40":{"page":"p1","size":"title","text":"Layer 1: the work (does not change)","type":"text","x":48,"y":1638},"e41":{"page":"p1","size":"body","text":"One list of everything that must be done, described with the P1 fields. No person-days typed in it: only countable units.","type":"text","wrap":1500,"x":48,"y":1714},"e47":{"page":"p1","size":"body","text":"**One row of the work list (example)**","type":"text","x":48,"y":1770},"e48":{"cols":{"c1":{"at":1,"w":150},"c2":{"at":2,"w":320}},"page":"p1","rows":{"r1":{"at":1,"c1":"Field","c2":"Example"},"r10":{"at":10,"c1":"Depends on","c2":"API contract freeze"},"r11":{"at":11,"c1":"Readiness","c2":"5 of 6"},"r2":{"at":2,"c1":"Item","c2":"Balance adjustment service"},"r3":{"at":3,"c1":"Requirement","c2":"adjust a balance, keep an audit record"},"r4":{"at":4,"c1":"Input","c2":"current rules, API contract"},"r5":{"at":5,"c1":"Output","c2":"service, tests, migration note"},"r6":{"at":6,"c1":"Solution status","c2":"agent can derive it"},"r7":{"at":7,"c1":"Class","c2":"BUILD"},"r8":{"at":8,"c1":"Size","c2":"3 endpoints, 2 tables, 12 test cases"},"r9":{"at":9,"c1":"Risk","c2":"high: money or balance logic"}},"size":"small","type":"table","x":48,"y":1802},"e49":{"color":"gray","h":70,"kind":"rounded","page":"p1","size":"body","text":"Size in countable units, never days. The method turns units into time (section 8).","textAlign":"left","type":"shape","w":470,"x":48,"y":2218},"e5":{"color":"purple","h":36,"kind":"rounded","page":"p1","size":"small","text":"Outside party","type":"shape","w":120,"x":366,"y":120},"e50":{"page":"p1","size":"body","text":"**Solution status**","type":"text","x":568,"y":1770},"e51":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"Exists: reuse it","type":"shape","w":460,"x":568,"y":1802},"e52":{"color":"blue","h":44,"kind":"rounded","page":"p1","size":"small","text":"Agent can derive it from named material","type":"shape","w":460,"x":568,"y":1858},"e53":{"color":"orange","h":44,"kind":"rounded","page":"p1","size":"small","text":"Needs a decision (owner)","type":"shape","w":460,"x":568,"y":1914},"e54":{"color":"purple","h":44,"kind":"rounded","page":"p1","size":"small","text":"Needs an outside answer","type":"shape","w":460,"x":568,"y":1970},"e55":{"page":"p1","size":"body","text":"**Class: what kind of work**","type":"text","x":568,"y":2042},"e56":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**BUILD**\ncode, tests, infra code","type":"shape","w":218,"x":568,"y":2074},"e57":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**SPEC**\nwrite or decide what to build","type":"shape","w":218,"x":810,"y":2074},"e58":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**VERIFY**\ntest, rehearse, compare","type":"shape","w":218,"x":568,"y":2150},"e59":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"**EXTERNAL**\nan outside party delivers","type":"shape","w":218,"x":810,"y":2150},"e6":{"color":"pink","h":36,"kind":"hexagon","page":"p1","size":"small","text":"SYNC gate","type":"shape","w":120,"x":494,"y":120},"e60":{"page":"p1","size":"body","text":"**Spec work, three kinds**","type":"text","x":1078,"y":1770},"e61":{"color":"blue","h":64,"kind":"rounded","page":"p1","size":"small","text":"**DRAFT**: agent writes from existing material, a person reviews","textAlign":"left","type":"shape","w":470,"x":1078,"y":1802},"e62":{"color":"orange","h":64,"kind":"rounded","page":"p1","size":"small","text":"**DECIDE**: owner decision, paid once per open point","textAlign":"left","type":"shape","w":470,"x":1078,"y":1878},"e63":{"color":"purple","h":64,"kind":"rounded","page":"p1","size":"small","text":"**ASK**: outside answer. Calendar wait, not effort","textAlign":"left","type":"shape","w":470,"x":1078,"y":1954},"e64":{"color":"gray","h":90,"kind":"rounded","page":"p1","size":"small","text":"**Default rule**: work starts before every decision is made. For a replacement: do what the current system does, until decided otherwise.","textAlign":"left","type":"shape","w":470,"x":1078,"y":2042},"e65":{"page":"p1","size":"small","text":"**Readiness score 0 to 6** (P5 checklist; thresholds are an example)","type":"text","wrap":470,"x":1078,"y":2158},"e66":{"cols":{"c1":{"at":1,"w":150},"c2":{"at":2,"w":160},"c3":{"at":3,"w":160}},"page":"p1","rows":{"r1":{"at":1,"c1":"0 to 2","c2":"3 to 4","c3":"5 to 6"},"r2":{"at":2,"c1":"clarify first","c2":"start, gap named","c3":"ready for a lane"}},"size":"small","type":"table","x":1078,"y":2190},"e67":{"page":"p1","size":"title","text":"Layer 2: the plan (a choice): who and flow","type":"text","x":1844,"y":1638},"e68":{"page":"p1","size":"body","text":"Name who does each item (P2) and how items run against each other (P3). The same work list gives different results under different plans.","type":"text","wrap":1500,"x":1844,"y":1714},"e7":{"color":"green","h":36,"kind":"rounded","page":"p1","size":"small","text":"Principle","type":"shape","w":120,"x":622,"y":120},"e74":{"page":"p1","size":"body","text":"**Who: RACI per kind of work (example)**","type":"text","x":1844,"y":1770},"e75":{"cols":{"c1":{"at":1,"w":150},"c2":{"at":2,"w":130},"c3":{"at":3,"w":90},"c4":{"at":4,"w":110},"c5":{"at":5,"w":90}},"page":"p1","rows":{"r1":{"at":1,"c1":"Kind of work","c2":"R","c3":"A","c4":"C","c5":"I"},"r2":{"at":2,"c1":"BUILD","c2":"agent lane","c3":"lead","c4":"second lead","c5":"owner"},"r3":{"at":3,"c1":"SPEC: DRAFT","c2":"agent lane","c3":"lead","c4":"owner","c5":"team"},"r4":{"at":4,"c1":"SPEC: DECIDE","c2":"owner","c3":"owner","c4":"lead","c5":"team"},"r5":{"at":5,"c1":"VERIFY","c2":"person + agent","c3":"lead","c4":"owner","c5":"team"},"r6":{"at":6,"c1":"EXTERNAL","c2":"outside party","c3":"lead","c4":"owner","c5":"team"}},"size":"small","type":"table","x":1844,"y":1802},"e76":{"page":"p1","size":"small","text":"R does it. A answers for it. C is asked first. I is told after.","type":"text","x":1844,"y":2030},"e77":{"page":"p1","size":"body","text":"**Doer of each item**","type":"text","x":1844,"y":2066},"e78":{"color":"blue","h":84,"kind":"rounded","page":"p1","size":"small","text":"**Agent**\ncode, tests, infra code","type":"shape","w":135,"x":1844,"y":2098},"e79":{"color":"orange","h":84,"kind":"rounded","page":"p1","size":"small","text":"**Person with agent**\nreview, test, fix","type":"shape","w":135,"x":1989,"y":2098},"e8":{"page":"p1","size":"large","text":"**estimate = method( plan( work ) )**","type":"text","x":48,"y":426},"e80":{"color":"orange","h":84,"kind":"rounded","page":"p1","size":"small","text":"**Person**\nrole-bound: approve, apply, deploy","type":"shape","w":135,"x":2134,"y":2098},"e81":{"color":"purple","h":84,"kind":"rounded","page":"p1","size":"small","text":"**Outside**\nanswers, access, delivery","type":"shape","w":135,"x":2279,"y":2098},"e82":{"color":"gray","h":64,"kind":"rounded","page":"p1","size":"small","text":"A person gates and merges every agent lane. Agents never take a role-bound item.","textAlign":"left","type":"shape","w":570,"x":1844,"y":2206},"e83":{"page":"p1","size":"body","text":"**Flow: three shapes**","type":"text","x":2504,"y":1770},"e84":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"item","type":"shape","w":90,"x":2504,"y":1810},"e85":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"item","type":"shape","w":90,"x":2658,"y":1810},"e86":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"item","type":"shape","w":90,"x":2812,"y":1810},"e87":{"from":"e84","fromSide":"right","page":"p1","to":"e85","toSide":"left","type":"arrow"},"e88":{"from":"e85","fromSide":"right","page":"p1","to":"e86","toSide":"left","type":"arrow"},"e89":{"page":"p1","size":"small","text":"**SERIAL**: one after another. Why: same file or schema; needs the other's output; same person; outside wait; production risk.","type":"text","wrap":360,"x":2984,"y":1804},"e9":{"color":"gray","h":180,"kind":"rounded","page":"p1","size":"body","text":"**WORK**\nfixed: what must be done\n\none list, whatever the plan\n(section 4)","type":"shape","w":300,"x":48,"y":528},"e90":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"contract freeze","type":"shape","w":100,"x":2504,"y":1974},"e91":{"color":"blue","h":44,"kind":"rounded","page":"p1","size":"small","text":"module A lane","type":"shape","w":150,"x":2668,"y":1918},"e92":{"color":"blue","h":44,"kind":"rounded","page":"p1","size":"small","text":"module B lane","type":"shape","w":150,"x":2668,"y":1974},"e93":{"color":"orange","h":44,"kind":"rounded","page":"p1","size":"small","text":"infra code","type":"shape","w":150,"x":2668,"y":2030},"e94":{"color":"gray","h":44,"kind":"rounded","page":"p1","size":"small","text":"merge","type":"shape","w":80,"x":2882,"y":1974},"e95":{"from":"e90","fromSide":"right","page":"p1","to":"e91","toSide":"left","type":"arrow"},"e96":{"from":"e91","fromSide":"right","page":"p1","to":"e94","toSide":"left","type":"arrow"},"e97":{"from":"e90","fromSide":"right","page":"p1","to":"e92","toSide":"left","type":"arrow"},"e98":{"from":"e92","fromSide":"right","page":"p1","to":"e94","toSide":"left","type":"arrow"},"e99":{"from":"e90","fromSide":"right","page":"p1","to":"e93","toSide":"left","type":"arrow"}}}</script>
+<script>
+(function () {
+  'use strict';
+  var board = JSON.parse(document.getElementById('board-data').textContent);
+  var E = board.elements, order = board.order.slice();
+  Object.keys(E).forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); });
+  document.getElementById('barTitle').textContent = board.title;
+
+  var FILL = { yellow: ['#fbe9a3', '#e3c95a'], orange: ['#fbd8b4', '#e6ad74'], pink: ['#f8cfd9', '#e59aad'],
+               green: ['#cdeaca', '#93c98d'], blue: ['#cde2fb', '#8fbcec'], purple: ['#dfd5f7', '#b19fe2'],
+               gray: ['#eceae3', '#cfccc2'] };
+  var INK = { ink: '#1f1e1d', terracotta: '#c6613f', blue: '#2370cd', green: '#1a8633', purple: '#6b4fbb' };
+  var HEX = /^#[0-9a-fA-F]{6}$/;
+  function fillOf(c) { if (FILL[c]) return FILL[c]; if (HEX.test(c || '')) return [c, c]; return FILL.green; }
+  function inkOf(c) { if (INK[c]) return INK[c]; if (HEX.test(c || '')) return c; return INK.ink; }
+
+  var world = document.getElementById('world');
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) { var n = document.createElementNS(SVGNS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+  function div(cls) { var d = document.createElement('div'); d.className = cls; return d; }
+
+  // inline marks: **bold**, *italic*, ***both***, `code`, [label](https://...)
+  function inline(parent, s) {
+    var re = /\*\*\*([^*]+)\*\*\*|\*\*([^*]+)\*\*|\*([^*\n]+)\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, last = 0, m;
+    while ((m = re.exec(s))) {
+      if (m.index > last) parent.appendChild(document.createTextNode(s.slice(last, m.index)));
+      var n;
+      if (m[1] != null) { n = document.createElement('strong'); var i = document.createElement('em'); i.textContent = m[1]; n.appendChild(i); }
+      else if (m[2] != null) { n = document.createElement('strong'); n.textContent = m[2]; }
+      else if (m[3] != null) { n = document.createElement('em'); n.textContent = m[3]; }
+      else if (m[4] != null) { n = document.createElement('code'); n.textContent = m[4]; }
+      else { n = document.createElement('a'); n.textContent = m[5]; n.href = m[6]; n.target = '_blank'; n.rel = 'noopener noreferrer'; }
+      parent.appendChild(n); last = re.lastIndex;
+    }
+    if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
+  }
+  function rich(text, noList) {
+    var box = div('rich'), lines = String(text == null ? '' : text).split('\n');
+    lines.forEach(function (ln, i) {
+      var m = noList ? null : /^(- |\d+\. )(.*)$/.exec(ln);
+      if (m) {
+        var li = document.createElement('span'); li.className = 'li';
+        var mk = document.createElement('span'); mk.className = 'mk'; mk.textContent = m[1] === '- ' ? '\u2022' : m[1].trim();
+        li.appendChild(mk); inline(li, m[2]); box.appendChild(li);
+      } else {
+        inline(box, ln);
+        if (i < lines.length - 1) box.appendChild(document.createTextNode('\n'));
+      }
+    });
+    return box;
+  }
+
+  function outline(d, fill, stroke) {
+    var w = d.w, h = d.h, a = { fill: fill, stroke: stroke, 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }, n, k;
+    function poly(p) { n = svg('polygon', a); n.setAttribute('points', p.map(function (q) { return q.join(','); }).join(' ')); }
+    switch (d.kind) {
+      case 'ellipse': n = svg('ellipse', a); n.setAttribute('cx', w / 2); n.setAttribute('cy', h / 2); n.setAttribute('rx', w / 2); n.setAttribute('ry', h / 2); break;
+      case 'diamond': poly([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]]); break;
+      case 'hexagon': k = Math.min(w * 0.18, h / 2); poly([[k, 0], [w - k, 0], [w, h / 2], [w - k, h], [k, h], [0, h / 2]]); break;
+      case 'parallelogram': k = Math.min(w * 0.15, h * 0.5); poly([[k, 0], [w, 0], [w - k, h], [0, h]]); break;
+      default:
+        n = svg('rect', a); n.setAttribute('width', w); n.setAttribute('height', h);
+        var r = d.kind === 'rect' ? 0 : d.kind === 'pill' ? Math.min(w, h) / 2 : Math.min(12, w / 2, h / 2);
+        n.setAttribute('rx', r);
+    }
+    return n;
+  }
+
+  var nodes = {};
+  order.forEach(function (id) {
+    var d = E[id]; if (!d || d.type === 'arrow') return;
+    var el;
+    if (d.type === 'container') {
+      el = div('el container'); el.style.width = d.w + 'px'; el.style.height = d.h + 'px';
+      var c = fillOf(d.color || 'none'); if (d.color) { el.style.background = c[0]; }
+      var t = div('ctitle'); t.textContent = d.text || ''; el.appendChild(t);
+    } else if (d.type === 'shape') {
+      el = div('el shape' + (d.textAlign === 'left' ? ' left' : d.textAlign === 'right' ? ' right' : '') +
+               (d.kind === 'hexagon' || d.kind === 'parallelogram' || d.kind === 'diamond' ? ' narrow' : ''));
+      el.style.width = d.w + 'px'; el.style.height = d.h + 'px';
+      var f = fillOf(d.color), s = svg('svg', { viewBox: '0 0 ' + d.w + ' ' + d.h, preserveAspectRatio: 'none' });
+      s.appendChild(outline(d, d.hollow ? 'none' : f[0], d.stroke ? inkOf(d.stroke) : (d.hollow ? INK.ink : f[1])));
+      el.appendChild(s);
+      if (d.text) {
+        var lab = div('label s-' + (d.size || 'small')); lab.appendChild(rich(d.text));
+        var pad = d.kind === 'parallelogram' ? Math.min(d.w * 0.15, d.h * 0.5) + 6 : d.kind === 'hexagon' ? Math.min(d.w * 0.18, d.h / 2) * 0.6 + 4 : d.kind === 'diamond' ? d.w * 0.2 : 0;
+        if (pad) { lab.style.paddingLeft = pad + 'px'; lab.style.paddingRight = pad + 'px'; }
+        el.appendChild(lab);
+      }
+    } else if (d.type === 'text') {
+      el = div('el text s-' + (d.size || 'body') + (d.wrap ? '' : ' nowrap'));
+      if (d.wrap) el.style.width = d.wrap + 'px';
+      if (d.textAlign) el.style.textAlign = d.textAlign;
+      el.style.color = inkOf(d.color);
+      var r = rich(d.text || d.placeholder || ''); if (!d.wrap) r.style.whiteSpace = 'pre';
+      if (!d.text && d.placeholder) el.style.color = '#a3a199';
+      el.appendChild(r);
+    } else if (d.type === 'table') {
+      el = document.createElement('table'); el.className = 'el tbl s-' + (d.size || 'small');
+      var cols = Object.keys(d.cols).sort(function (a, b) { return d.cols[a].at - d.cols[b].at; });
+      var rows = Object.keys(d.rows).sort(function (a, b) { return d.rows[a].at - d.rows[b].at; });
+      var total = 0, cg = document.createElement('colgroup');
+      cols.forEach(function (c) { var col = document.createElement('col'); col.style.width = d.cols[c].w + 'px'; total += d.cols[c].w; cg.appendChild(col); });
+      el.appendChild(cg); el.style.width = total + 'px';
+      rows.forEach(function (rk) {
+        var tr = document.createElement('tr');
+        cols.forEach(function (c) {
+          var td = document.createElement('td'); td.appendChild(rich(d.rows[rk][c] || '', true));
+          var al = (d.aligns && d.aligns[c]) || d.textAlign; if (al) td.style.textAlign = al;
+          var fc = d.fills && d.fills[rk] && d.fills[rk][c];
+          if (fc) td.style.background = FILL[fc] ? FILL[fc][0] : (HEX.test(fc) ? fc : '');
+          tr.appendChild(td);
+        });
+        el.appendChild(tr);
+      });
+    } else if (d.type === 'image' && typeof d.src === 'string' && /^data:image\//.test(d.src)) {
+      el = document.createElement('img'); el.className = 'el'; el.src = d.src; el.alt = d.alt || '';
+      el.style.width = d.w + 'px'; el.style.height = d.h + 'px';
+    } else return;
+    el.style.left = d.x + 'px'; el.style.top = d.y + 'px';
+    world.appendChild(el); nodes[id] = el;
+  });
+
+  // ---- arrows (drawn after layout, from measured boxes) ----
+  function boxOf(id) { var n = nodes[id]; return n ? { x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight } : null; }
+  function sidePt(b, s) {
+    return s === 'left' ? [b.x, b.y + b.h / 2] : s === 'right' ? [b.x + b.w, b.y + b.h / 2] :
+           s === 'top' ? [b.x + b.w / 2, b.y] : [b.x + b.w / 2, b.y + b.h];
+  }
+  function guess(b, o) {
+    var bx = b.x + b.w / 2, by = b.y + b.h / 2, ox = o.x + o.w / 2, oy = o.y + o.h / 2, dx = ox - bx, dy = oy - by;
+    return Math.abs(dx) * b.h >= Math.abs(dy) * b.w ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'bottom' : 'top');
+  }
+  function clip(b, inside, outside) { // point where the segment inside->outside leaves box b
+    var t = 1, dx = outside[0] - inside[0], dy = outside[1] - inside[1];
+    if (dx > 0) t = Math.min(t, (b.x + b.w - inside[0]) / dx); if (dx < 0) t = Math.min(t, (b.x - inside[0]) / dx);
+    if (dy > 0) t = Math.min(t, (b.y + b.h - inside[1]) / dy); if (dy < 0) t = Math.min(t, (b.y - inside[1]) / dy);
+    return [inside[0] + dx * t, inside[1] + dy * t];
+  }
+  function route(d) {
+    var fp = Array.isArray(d.from), tp = Array.isArray(d.to);
+    var fb = fp ? { x: d.from[0], y: d.from[1], w: 0, h: 0 } : boxOf(d.from);
+    var tb = tp ? { x: d.to[0], y: d.to[1], w: 0, h: 0 } : boxOf(d.to);
+    if (!fb || !tb) return null;
+    var fc = [fb.x + fb.w / 2, fb.y + fb.h / 2], tc = [tb.x + tb.w / 2, tb.y + tb.h / 2];
+    if (Array.isArray(d.bends) && d.bends.length > 1 && d.bends.length <= 13) {
+      var o = d.bends[0] === 'h' ? 'h' : 'v', nums = d.bends.slice(1), half = Math.ceil(nums.length / 2);
+      var legs = [{ o: o, at: o === 'v' ? fc[0] : fc[1] }], cur = o;
+      nums.forEach(function (n, i) {
+        cur = cur === 'v' ? 'h' : 'v'; var c = i < half ? fc : tc;
+        legs.push({ o: cur, at: (cur === 'v' ? c[0] : c[1]) + Number(n) });
+      });
+      cur = cur === 'v' ? 'h' : 'v'; legs.push({ o: cur, at: cur === 'v' ? tc[0] : tc[1] });
+      var pts = [fc];
+      for (var i = 0; i < legs.length - 1; i++) {
+        var a = legs[i], b = legs[i + 1];
+        pts.push(a.o === 'v' ? [a.at, b.at] : [b.at, a.at]);
+      }
+      pts.push(tc);
+      if (!fp) pts[0] = clip(fb, pts[0], pts[1]);
+      if (!tp) pts[pts.length - 1] = clip(tb, pts[pts.length - 1], pts[pts.length - 2]);
+      return pts;
+    }
+    var fs = d.fromSide || (fp ? null : guess(fb, tb)), ts = d.toSide || (tp ? null : guess(tb, fb));
+    var p1 = fp ? fc : sidePt(fb, fs), p2 = tp ? tc : sidePt(tb, ts);
+    if (!fs || !ts) return [p1, p2];
+    var fh = fs === 'left' || fs === 'right', th = ts === 'left' || ts === 'right';
+    if (fh && th) {
+      if (Math.abs(p1[1] - p2[1]) < 1.5) return [p1, p2];
+      var mx = (p1[0] + p2[0]) / 2; return [p1, [mx, p1[1]], [mx, p2[1]], p2];
+    }
+    if (!fh && !th) {
+      if (Math.abs(p1[0] - p2[0]) < 1.5) return [p1, p2];
+      var my = (p1[1] + p2[1]) / 2; return [p1, [p1[0], my], [p2[0], my], p2];
+    }
+    return fh ? [p1, [p2[0], p1[1]], p2] : [p1, [p1[0], p2[1]], p2];
+  }
+
+  var bounds = { x0: 0, y0: 0, x1: 100, y1: 100 };
+  function drawArrows() {
+    var old = document.getElementById('arrows'); if (old) old.remove();
+    Array.prototype.slice.call(world.querySelectorAll('.alabel')).forEach(function (n) { n.remove(); });
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    Object.keys(nodes).forEach(function (id) {
+      var b = boxOf(id), top = E[id].type === 'container' ? b.y - 28 : b.y;
+      x0 = Math.min(x0, b.x); y0 = Math.min(y0, top); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h);
+    });
+    var g = svg('svg', { id: 'arrows', width: 1, height: 1 }), defs = svg('defs', {}), seen = {};
+    g.appendChild(defs);
+    function marker(color, kind) {
+      var key = kind + color.replace('#', ''); if (seen[key]) return key; seen[key] = 1;
+      var m = svg('marker', { id: key, viewBox: '0 0 10 10', refX: kind === 'c' ? 5 : 8.5, refY: 5, markerWidth: 8, markerHeight: 8, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' });
+      m.setAttribute('markerWidth', 11); m.setAttribute('markerHeight', 11);
+      m.appendChild(kind === 'c' ? svg('circle', { cx: 5, cy: 5, r: 3.2, fill: color }) : svg('path', { d: 'M1 1.5 L9 5 L1 8.5 Z', fill: color }));
+      defs.appendChild(m); return key;
+    }
+    order.forEach(function (id) {
+      var d = E[id]; if (!d || d.type !== 'arrow') return;
+      var pts = route(d); if (!pts) return;
+      var color = inkOf(d.color), heads = Array.isArray(d.heads) ? d.heads :
+        d.head === 'none' ? ['none', 'none'] : d.head === 'both' ? ['arrow', 'arrow'] : ['none', 'arrow'];
+      var p = svg('path', { d: 'M' + pts.map(function (q) { return q[0] + ' ' + q[1]; }).join(' L'), fill: 'none', stroke: color, 'stroke-width': 1.75, 'stroke-linejoin': 'round' });
+      if (d.dash) p.setAttribute('stroke-dasharray', '6 5');
+      if (heads[0] && heads[0] !== 'none') p.setAttribute('marker-start', 'url(#' + marker(color, heads[0] === 'circle' ? 'c' : 'a') + ')');
+      if (heads[1] && heads[1] !== 'none') p.setAttribute('marker-end', 'url(#' + marker(color, heads[1] === 'circle' ? 'c' : 'a') + ')');
+      g.appendChild(p);
+      pts.forEach(function (q) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+      if (d.label) {
+        var best = 0, bl = -1;
+        for (var i = 0; i < pts.length - 1; i++) { var L = Math.abs(pts[i + 1][0] - pts[i][0]) + Math.abs(pts[i + 1][1] - pts[i][1]); if (L > bl) { bl = L; best = i; } }
+        var lab = div('alabel'); lab.textContent = d.label;
+        lab.style.left = (pts[best][0] + pts[best + 1][0]) / 2 + 'px'; lab.style.top = (pts[best][1] + pts[best + 1][1]) / 2 + 'px';
+        world.appendChild(lab);
+      }
+    });
+    world.appendChild(g);
+    if (isFinite(x0)) bounds = { x0: x0, y0: y0, x1: x1, y1: y1 };
+  }
+
+  // ---- pan and zoom ----
+  var stage = document.getElementById('stage'), label = document.getElementById('zoomLabel'), current;
+  var view = { x: 0, y: 0, k: 1 }, MIN = 0.05, MAX = 4;
+  function apply() {
+    world.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
+    label.textContent = Math.round(view.k * 100) + '%';
+  }
+  function zoomAt(cx, cy, k) {
+    k = Math.max(MIN, Math.min(MAX, k));
+    view.x = cx - (cx - view.x) * (k / view.k); view.y = cy - (cy - view.y) * (k / view.k); view.k = k; apply();
+  }
+  function fit() {
+    var pad = 48, top = 64, W = stage.clientWidth, H = stage.clientHeight;
+    var bw = bounds.x1 - bounds.x0, bh = bounds.y1 - bounds.y0;
+    var k = Math.max(MIN, Math.min(1, (W - pad * 2) / bw, (H - top - pad) / bh));
+    view.k = k; view.x = (W - bw * k) / 2 - bounds.x0 * k; view.y = top + Math.max(0, (H - top - pad - bh * k) / 2) - bounds.y0 * k; apply();
+  }
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, view.k * Math.exp(-e.deltaY * 0.01));
+    else { view.x -= e.deltaX; view.y -= e.deltaY; apply(); }
+  }, { passive: false });
+  var ptrs = {}, pinch = 0;
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest('a')) return;
+    ptrs[e.pointerId] = [e.clientX, e.clientY]; stage.setPointerCapture(e.pointerId); stage.classList.add('drag'); pinch = 0;
+  });
+  stage.addEventListener('pointermove', function (e) {
+    var p = ptrs[e.pointerId]; if (!p) return;
+    var ids = Object.keys(ptrs);
+    if (ids.length === 1) { view.x += e.clientX - p[0]; view.y += e.clientY - p[1]; apply(); }
+    ptrs[e.pointerId] = [e.clientX, e.clientY];
+    if (ids.length === 2) {
+      var a = ptrs[ids[0]], b = ptrs[ids[1]], dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, view.k * dist / pinch);
+      pinch = dist;
+    }
+  });
+  function up(e) { delete ptrs[e.pointerId]; pinch = 0; if (!Object.keys(ptrs).length) stage.classList.remove('drag'); }
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  function center(f) { zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, f); }
+  document.getElementById('zIn').addEventListener('click', function () { center(view.k * 1.25); });
+  document.getElementById('zOut').addEventListener('click', function () { center(view.k / 1.25); });
+  document.getElementById('z100').addEventListener('click', function () { center(1); });
+  document.getElementById('zFit').addEventListener('click', fit);
+  window.addEventListener('keydown', function (e) {
+    if (current !== 'board') return;
+    if (e.key === '+' || e.key === '=') center(view.k * 1.25);
+    else if (e.key === '-') center(view.k / 1.25);
+    else if (e.key === '0') fit();
+  });
+
+  drawArrows();
+  window.__view = { fit: fit, zoomAt: zoomAt, set: function (x, y, k) { view.x = x; view.y = y; view.k = k; apply(); } };
+
+  // ---- tabs ----
+  var docEl = document.getElementById('doc'), tools = document.getElementById('tools');
+  var tabs = { board: document.getElementById('tabBoard'), doc: document.getElementById('tabDoc') };
+  var fitted = false; current = 'board';
+  function show(which, mark) {
+    current = which === 'doc' ? 'doc' : 'board';
+    var onBoard = current === 'board';
+    stage.hidden = !onBoard; docEl.hidden = onBoard; tools.hidden = !onBoard;
+    document.body.classList.toggle('reading', !onBoard);
+    tabs.board.setAttribute('aria-selected', onBoard ? 'true' : 'false');
+    tabs.doc.setAttribute('aria-selected', onBoard ? 'false' : 'true');
+    tabs.board.tabIndex = onBoard ? 0 : -1; tabs.doc.tabIndex = onBoard ? -1 : 0;
+    if (onBoard && !fitted) { fitted = true; fit(); }
+    if (!onBoard) spy();
+    if (mark) { try { history.replaceState(null, '', onBoard ? location.pathname + location.search : '#guideline'); } catch (err) {} }
+  }
+  tabs.board.addEventListener('click', function () { show('board', true); });
+  tabs.doc.addEventListener('click', function () { show('doc', true); });
+  document.querySelector('#bar .tabs').addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    var next = current === 'board' ? 'doc' : 'board';
+    show(next, true); tabs[next].focus();
+  });
+
+  // ---- contents list follows the reader ----
+  var heads = [].slice.call(docEl.querySelectorAll('#docBody h1[id], #docBody h2[id], #docBody h3[id]'));
+  var links = {}, waiting = 0;
+  [].slice.call(docEl.querySelectorAll('#toc a')).forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+  function spy() {
+    waiting = 0;
+    if (docEl.hidden || !heads.length) return;
+    var line = docEl.getBoundingClientRect().top + 110, cur = heads[0];
+    heads.forEach(function (h) { if (h.getBoundingClientRect().top <= line) cur = h; });
+    Object.keys(links).forEach(function (id) { links[id].classList.toggle('on', cur && id === cur.id); });
+  }
+  docEl.addEventListener('scroll', function () { if (!waiting) waiting = requestAnimationFrame(spy); });
+  window.addEventListener('resize', function () { if (current === 'doc') spy(); });
+
+  var want = (location.hash || '').slice(1), target = want && document.getElementById(want);
+  show(want === 'guideline' || want === 'doc' || (target && docEl.contains(target)) ? 'doc' : 'board');
+  if (target && docEl.contains(target)) target.scrollIntoView();
+})();
+</script>
+</body>
+</html>
