@@ -9,9 +9,10 @@
  * 2. l2lMountAudio(opts): the player the reader shows under a post that has a narration
  *    (resources/post_metadata.json → "audio": "<path of the .audio.json manifest>").
  *    It downloads the audio first (the play button is a progress ring until then). A mini bar
- *    sits under the page (reading mode); pressing play there opens the full-screen
- *    "Đang nghe" view (audio mode) with the transcript, the current sentence lit, seek bar,
- *    sentence steps and speed 0.25×–2×. Page and transcript scroll with the voice until the
+ *    sits under the page (reading mode); pressing play there plays in place, the page following
+ *    the voice block by block (a page can take that over through the "l2l:say" event). The bar's
+ *    text or expand button opens the full-screen "Đang nghe" view (audio mode) with the
+ *    transcript, the current sentence lit, seek bar, sentence steps and speed 0.25×–2×. Page and transcript scroll with the voice until the
  *    reader scrolls by hand; a locate button brings them back to the sentence being read.
  */
 (() => {
@@ -107,6 +108,7 @@
     page: '<path d="M6 3.5h8.5L19 8v12.5H6z M14 3.5V8h5 M9 12h7M9 15.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
     locate: '<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     retry: '<path d="M19 12a7 7 0 1 1-2.05-4.95" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19.5 4v4.5H15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    toc: '<path d="M4 6.5h2M9 6.5h11M4 12h2M9 12h11M4 17.5h2M9 17.5h11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
   };
   const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -127,7 +129,15 @@
   .l2l-mini .l2l-now,.l2l-mini .l2l-sub{display:block;max-width:100%}
   .l2l-mini .l2l-now{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .l2l-mini .l2l-sub{font-size:12px;color:var(--a-dim);font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .l2l-mini .l2l-locate[hidden]{display:none}
+  .l2l-mini .l2l-locate[hidden],.l2l-mini .l2l-tocbtn[hidden]{display:none}
+  .l2l-toc{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));z-index:40;max-width:32rem;margin:0 auto;
+    max-height:min(60dvh,30rem);overflow:auto;overscroll-behavior:contain;padding:6px;border-radius:14px;background:#1d1715;color:#f6efe9;
+    box-shadow:0 12px 32px rgba(0,0,0,.35);font:15px/1.35 system-ui,sans-serif}
+  .l2l-toc[hidden]{display:none}
+  .l2l-toc ol{list-style:none;margin:0;padding:0}
+  .l2l-toc button{display:block;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .l2l-toc button.l2l-sub2{padding-left:28px;color:#b9aca4;font-size:14px}
+  .l2l-toc button[aria-current=true]{background:rgba(255,255,255,.12);color:#f6efe9}
   .l2l-mini .l2l-locate.l2l-away{color:var(--a-accent)}
   /* download state: until the file is in, the play button is a progress ring */
   .l2l-play.l2l-loading{background:transparent!important;color:inherit!important}
@@ -189,6 +199,22 @@
   @media (pointer:fine){ .l2l-mini button{width:36px;height:36px} }
   `;
   const FRAME_CSS = `.l2l-say-on{background:color-mix(in srgb,#f2c94c 30%,transparent)!important;border-radius:4px;box-shadow:0 0 0 4px color-mix(in srgb,#f2c94c 30%,transparent);transition:background .25s}`;
+
+  // The outline's chapters: the narrated h2 blocks, with h3 under them, each with its first
+  // sentence. Read from the manifest, so it needs no rebuild. Fewer than two gives none (a board
+  // brings its own block bar).
+  function outlineOf(blocks, sentences) {
+    const first = new Map();
+    sentences.forEach((s, i) => { if (!first.has(s.p)) first.set(s.p, i); });
+    const out = [];
+    blocks.forEach((b, i) => {
+      if ((b.tag === "h2" || b.tag === "h3") && first.has(i)) {
+        out.push({ block: i, sentence: first.get(i), level: b.tag === "h3" ? 2 : 1, text: b.text });
+      }
+    });
+    return out.length >= 2 ? out : [];
+  }
+  window.l2lOutline = outlineOf;
 
   const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
   const RING_C = 2 * Math.PI * 20;
@@ -287,8 +313,26 @@
     info.append(now, sub);
     const locate = el("button", { className: "l2l-locate", type: "button", title: "Đến đoạn đang đọc", hidden: true }, icon("locate"));
     const expand = el("button", { type: "button", title: "Mở chế độ nghe" }, icon("expand"));
-    for (const b of [locate, expand]) b.setAttribute("aria-label", b.title);
-    mini.append(line, miniPlay, info, locate, expand);
+    const chapters = outlineOf(blocks, sentences);
+    const tocBtn = el("button", { className: "l2l-tocbtn", type: "button", title: "Mục lục", hidden: !chapters.length }, icon("toc"));
+    tocBtn.setAttribute("aria-haspopup", "true");
+    tocBtn.setAttribute("aria-expanded", "false");
+    for (const b of [locate, expand, tocBtn]) b.setAttribute("aria-label", b.title);
+    mini.append(line, miniPlay, info, tocBtn, locate, expand);
+
+    // outline: jump the page (and the voice) to a chapter without leaving reading mode
+    const toc = el("nav", { className: "l2l-toc", hidden: true });
+    toc.setAttribute("aria-label", "Mục lục");
+    const tocList = el("ol");
+    const tocButtons = chapters.map((c) => {
+      const b = el("button", { type: "button", textContent: c.text, className: c.level === 2 ? "l2l-sub2" : "" });
+      b.addEventListener("click", () => goChapter(c));
+      const li = el("li");
+      li.append(b);
+      tocList.append(li);
+      return b;
+    });
+    toc.append(tocList);
 
     // full-screen sheet (audio mode)
     const sheet = el("section", { className: "l2l-sheet" });
@@ -554,6 +598,35 @@
       speed.textContent = `${r}×`;
       for (const b of speedButtons) b.setAttribute("aria-pressed", String(Number(b.dataset.rate) === r));
     }
+    function chapterAt(block) {
+      let k = -1;
+      chapters.forEach((c, j) => { if (c.block <= block) k = j; });
+      return k;
+    }
+    function showToc(open) {
+      toc.hidden = !open;
+      tocBtn.setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      toc.style.bottom = `${Math.max(8, innerHeight - mini.getBoundingClientRect().top + 8)}px`;
+      const k = chapterAt(current >= 0 ? sentences[current].p : -1);
+      tocButtons.forEach((b, j) => b.setAttribute("aria-current", String(j === k)));
+      const target = tocButtons[Math.max(k, 0)];
+      target.scrollIntoView({ block: "nearest" });
+      target.focus({ preventScroll: true });
+    }
+    function goChapter(c) {
+      showToc(false);
+      tocBtn.focus({ preventScroll: true });
+      if (!ready) {
+        if (pageBlocks[c.block]) follow(pageBlocks[c.block], 0, true);
+        return;
+      }
+      jump(c.sentence, false);
+      followPage = true;
+      followPageNow(true);
+      updateLocators();
+    }
+
     function openSheet(open) {
       sheet.classList.toggle("open", open);
       sheet.inert = !open;
@@ -572,14 +645,24 @@
       updateLocators();
     }
 
-    // Reading mode → audio mode: starting playback from the mini bar opens the listen view.
+    // Playing from the mini bar stays in reading mode: the page follows the voice block by block,
+    // starting at the block being read. The listen view opens only from the bar's text or ⌃.
     miniPlay.addEventListener("click", () => {
       const willPlay = ready && audio.paused;
       toggle();
-      if (willPlay) openSheet(true);
+      if (willPlay) {
+        hasPlayed = true;
+        followPage = true;
+        render(true);
+        followPageNow(true);
+        updateLocators();
+      }
     });
     play.addEventListener("click", toggle);
     info.addEventListener("click", () => openSheet(true));
+    tocBtn.addEventListener("click", () => showToc(toc.hidden));
+    document.addEventListener("pointerdown", (e) => { if (!toc.hidden && !toc.contains(e.target) && !tocBtn.contains(e.target)) showToc(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !toc.hidden) { showToc(false); tocBtn.focus({ preventScroll: true }); } });
     expand.addEventListener("click", () => openSheet(true));
     close.addEventListener("click", () => openSheet(false));
     toPage.addEventListener("click", () => openSheet(false));
@@ -678,6 +761,7 @@
       // A hand on the page stops it following; the locate button in the bar brings it back.
       const leavePage = () => { if (started()) { followPage = false; updateLocators(); } };
       doc.addEventListener("wheel", leavePage, { passive: true });
+      doc.addEventListener("pointerdown", () => showToc(false));
       doc.addEventListener("touchmove", leavePage, { passive: true });
       doc.defaultView.addEventListener("scroll", () => { if (!followPage) updateLocators(); }, { passive: true });
       litEl = null;
@@ -687,7 +771,7 @@
     setButtons();
     // On screen only once every control is wired: if anything above throws, the reader shows
     // no player rather than a bar whose buttons do nothing.
-    host.append(audio, mini, sheet);
+    host.append(audio, mini, toc, sheet);
     render(true);
     // Hook the page up last: bindFrame renders, and a cached post can already be loaded
     // when the player mounts, so everything render() uses must exist before this runs.

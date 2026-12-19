@@ -60,11 +60,12 @@ Then:
 
 1. `python3 _tools/sync_post_metadata.py` runs clean for that post (no `WARN … audio`).
 2. Open `/post/<name>` at phone width (390px) and check: the mini player shows under the page
-   with a download ring, which turns into ▶ once the audio is in; ▶ starts playback and switches
-   to the "Đang nghe" view (audio mode) with the transcript following the voice; scrolling the
-   transcript by hand shows "Về câu đang đọc", which brings it back; ⏮ / ⏭ step by sentence; the
-   speed button opens 0.25×–2×; back in reading mode the current paragraph is lit and followed,
-   and the locate button in the bar turns blue when you scroll away and brings you back.
+   with a download ring, which turns into ▶ once the audio is in; ▶ starts playback and stays
+   on the page, which jumps to the block being read and follows it block by block (lit as it
+   goes); the locate button in the bar turns blue when you scroll away and brings you back;
+   tapping the bar's text or ⌃ opens the "Đang nghe" view (audio mode) with the transcript
+   following the voice; scrolling the transcript by hand shows "Về câu đang đọc", which brings
+   it back; ⏮ / ⏭ step by sentence; the speed button opens 0.25×–2×.
 3. Stage the `.m4a` and `.audio.json` with the metadata change. An unstaged `.m4a` deploys as a
    player that cannot load.
 
@@ -135,12 +136,17 @@ When writing a new post meant to be listened to, keep that in mind: put the read
   which ignores `preload` — has nothing left to fetch on tap. With the browser's Save-Data on,
   it waits for a tap on the download button instead. A failed download shows ↻ to retry.
 - **Two modes.** Reading mode is the page plus the mini bar; audio mode is the full-screen
-  "Đang nghe" view. Pressing ▶ in the mini bar switches to audio mode; ⌄ or the page button
-  goes back, scrolled to the paragraph being read.
+  "Đang nghe" view. Pressing ▶ in the mini bar plays in reading mode: the page follows the
+  voice block by block. The bar's text or ⌃ opens audio mode; ⌄ or the page button goes back,
+  scrolled to the paragraph being read.
 - **Following.** The page and the transcript each scroll with the voice until the reader
   scrolls them by hand. Then the transcript shows a "Về câu đang đọc" pill and the mini bar's
   locate button turns blue; either brings the view back and resumes following, as do ▶, ⏮ / ⏭
   and tapping a sentence.
+- **Outline.** When the narration has two or more h2 chapters (h3 nested under them), the mini
+  bar shows ≡: a list of chapters, the current one marked; picking one moves the page and the
+  voice there and keeps playing or paused as it was. Built from the manifest's `blocks`, so it
+  needs no rebuild. A board has none; it brings its own block bar (`references/block-visuals.md`).
 - **Speed** 0.25× to 2×, remembered across posts; position is remembered per post.
 
 ## When the reader misbehaves
